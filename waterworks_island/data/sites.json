@@ -1,0 +1,107 @@
+{
+  "sites": [
+    {
+      "id": "spring", "name": "The Spring", "kind": "channel", "item": "trowel", "after": [],
+      "stages": [
+        {
+          "teaches": "The whole stream as one unit",
+          "grid": [5, 4], "source": [0, 1], "rocks": [[2, 1], [3, 0]],
+          "basins": [{"at": [4, 2], "need": "1/1"}],
+          "solution": [[[0, 1], [1, 1], [1, 2], [2, 2], [3, 2], [4, 2]]],
+          "reveal": ["f:1/1"]
+        },
+        {
+          "teaches": "Equal shares: halves",
+          "grid": [5, 4], "source": [0, 1], "rocks": [[3, 1], [1, 3]],
+          "basins": [{"at": [4, 0], "need": "1/2"}, {"at": [4, 3], "need": "1/2"}],
+          "solution": [[[0, 1], [1, 1], [2, 1], [2, 0], [3, 0], [4, 0]], [[2, 1], [2, 2], [2, 3], [3, 3], [4, 3]]],
+          "reveal": ["f:1/2", "+", "f:1/2", "=", "f:1/1"]
+        },
+        {
+          "teaches": "Equal shares: thirds",
+          "grid": [6, 5], "source": [0, 2], "rocks": [[3, 1], [3, 3], [1, 1]],
+          "basins": [{"at": [5, 0], "need": "1/3"}, {"at": [5, 2], "need": "1/3"}, {"at": [5, 4], "need": "1/3"}],
+          "solution": [[[0, 2], [1, 2], [2, 2], [2, 1], [2, 0], [3, 0], [4, 0], [5, 0]], [[2, 2], [3, 2], [4, 2], [5, 2]], [[2, 2], [2, 3], [2, 4], [3, 4], [4, 4], [5, 4]]],
+          "reveal": ["f:1/3", "+", "f:1/3", "+", "f:1/3", "=", "f:1/1"]
+        }
+      ]
+    },
+    {
+      "id": "terraces", "name": "The Terraces", "kind": "channel", "after": ["spring"],
+      "stages": [
+        {
+          "teaches": "A share of a share: half of a half",
+          "grid": [6, 5], "source": [0, 2], "rocks": [[2, 1], [2, 3], [4, 3]],
+          "basins": [{"at": [5, 0], "need": "1/2"}, {"at": [5, 2], "need": "1/4"}, {"at": [5, 4], "need": "1/4"}],
+          "solution": [[[0, 2], [1, 2], [1, 1], [1, 0], [2, 0], [3, 0], [4, 0], [5, 0]], [[1, 2], [2, 2], [3, 2], [4, 2], [5, 2]], [[3, 2], [3, 3], [3, 4], [4, 4], [5, 4]]],
+          "reveal": ["f:1/2", "×", "f:1/2", "=", "f:1/4"]
+        },
+        {
+          "teaches": "Streams that meet add up",
+          "grid": [6, 5], "source": [0, 2], "rocks": [[1, 0], [4, 2]],
+          "basins": [{"at": [5, 1], "need": "3/4"}, {"at": [5, 4], "need": "1/4"}],
+          "solution": [[[0, 2], [1, 2], [1, 1], [2, 1], [3, 1], [4, 1], [5, 1]], [[1, 2], [2, 2], [3, 2], [3, 1]], [[3, 2], [3, 3], [3, 4], [4, 4], [5, 4]]],
+          "reveal": ["f:1/2", "+", "f:1/4", "=", "f:3/4"]
+        }
+      ]
+    },
+    {
+      "id": "orchard", "name": "The Old Orchard", "kind": "channel", "after": ["terraces"],
+      "stages": [
+        {
+          "teaches": "Equivalent fractions: two quarters are a half",
+          "grid": [6, 5], "source": [0, 2], "rocks": [[3, 2]],
+          "stone": [[[0, 2], [1, 2], [1, 1], [1, 0]], [[1, 1], [2, 1]], [[1, 2], [1, 3], [1, 4]], [[1, 3], [2, 3]]],
+          "basins": [{"at": [5, 1], "need": "1/2"}, {"at": [5, 3], "need": "1/2"}],
+          "solution": [[[1, 0], [2, 0], [3, 0], [3, 1], [4, 1], [5, 1]], [[2, 1], [3, 1]], [[1, 4], [2, 4], [3, 4], [3, 3], [4, 3], [5, 3]], [[2, 3], [3, 3]]],
+          "reveal": ["f:1/4", "+", "f:1/4", "=", "f:2/4", "=", "f:1/2"]
+        },
+        {
+          "teaches": "Fractions with more than one part: two thirds",
+          "grid": [6, 5], "source": [0, 2], "rocks": [[4, 2], [1, 0]],
+          "basins": [{"at": [5, 1], "need": "2/3"}, {"at": [5, 4], "need": "1/3"}],
+          "solution": [[[0, 2], [1, 2], [2, 2], [2, 1], [3, 1], [4, 1], [5, 1]], [[2, 2], [3, 2], [3, 1]], [[2, 2], [2, 3], [2, 4], [3, 4], [4, 4], [5, 4]]],
+          "reveal": ["f:1/3", "+", "f:1/3", "=", "f:2/3"]
+        }
+      ]
+    },
+    {
+      "id": "bath", "name": "The Warm Baths", "kind": "mix", "item": "ladle", "after": ["spring"],
+      "stages": [
+        {"teaches": "A ratio compares two amounts", "want": [1, 2], "capacity": 3, "solution": [1, 2], "reveal": ["r:1:2"]},
+        {"teaches": "The same ratio in a bigger tub", "want": [1, 2], "capacity": 9, "solution": [3, 6], "reveal": ["r:1:2", "=", "r:3:6"]},
+        {"teaches": "Scaling a ratio that is not one-to-something", "want": [2, 3], "capacity": 10, "solution": [4, 6], "reveal": ["r:2:3", "=", "r:4:6"]},
+        {"teaches": "Finding a missing part of a proportion", "want": [2, 3], "capacity": 20, "must_fill": false, "start_hot": 6, "solution": [6, 9], "reveal": ["r:2:3", "=", "r:6:9"]}
+      ]
+    },
+    {
+      "id": "lift", "name": "The Boat Lift", "kind": "lift", "item": "gear", "after": ["spring"],
+      "stages": [
+        {"teaches": "Every turn adds the same height", "rate": [2, 1], "target": 6, "solution": 3, "reveal": ["p:1>2", "::", "p:3>6"]},
+        {"teaches": "A rate that is not a whole number", "rate": [3, 2], "target": 9, "solution": 6, "reveal": ["p:2>3", "::", "p:6>9"]},
+        {"teaches": "Predicting from one known pair", "rate": [5, 2], "target": 15, "marks": [[4, 10]], "solution": 6, "reveal": ["p:4>10", "::", "p:2>5", "::", "p:6>15"]},
+        {"teaches": "Choosing the rate", "fixed_turns": 8, "target": 6, "gears": [[1, 2], [3, 4], [3, 2]], "solution": 1, "reveal": ["p:4>3", "::", "p:8>6"]}
+      ]
+    },
+    {
+      "id": "lighthouse", "name": "The Lighthouse", "kind": "channel", "after": ["orchard", "lift", "bath"],
+      "stages": [
+        {
+          "teaches": "Sharing in the ratio 1 : 3",
+          "grid": [6, 5], "source": [0, 2], "rocks": [[1, 4], [4, 2]],
+          "basins": [{"at": [5, 0], "need": "1/4", "homes": 1}, {"at": [5, 3], "need": "3/4", "homes": 3}],
+          "solution": [[[0, 2], [1, 2], [1, 3], [2, 3], [3, 3], [4, 3], [5, 3]], [[1, 2], [2, 2], [3, 2], [3, 3]], [[3, 2], [3, 1], [3, 0], [4, 0], [5, 0]]],
+          "reveal": ["h:1:3", "=", "f:1/4", ":", "f:3/4"]
+        },
+        {
+          "teaches": "Sharing in the ratio 3 : 2 : 1",
+          "grid": [7, 5], "source": [0, 2], "rocks": [[2, 1], [2, 3], [5, 3]],
+          "basins": [{"at": [6, 0], "need": "1/2", "homes": 3}, {"at": [6, 2], "need": "1/3", "homes": 2}, {"at": [6, 4], "need": "1/6", "homes": 1}],
+          "solution": [[[0, 2], [1, 2], [1, 1], [1, 0], [2, 0], [3, 0], [4, 0], [5, 0], [6, 0]], [[1, 2], [2, 2], [3, 2], [4, 2], [5, 2], [6, 2]], [[3, 2], [3, 1], [4, 1], [4, 2]], [[3, 2], [3, 3], [3, 4], [4, 4], [5, 4], [6, 4]]],
+          "reveal": ["h:3:2:1", "=", "f:1/2", ":", "f:1/3", ":", "f:1/6"]
+        }
+      ]
+    },
+    {"id": "garden", "name": "The Water Garden", "kind": "garden", "after": ["spring"], "grid": [8, 6], "source": [0, 2]}
+  ]
+}

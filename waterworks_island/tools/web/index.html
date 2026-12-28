@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Waterworks Island</title>
+<meta name="claude:search" content="Waterworks Island, a playable demo of a maths adventure game for ages 11 to 14, made in Godot. The player walks a dry isometric island and mends it by digging water channels, mixing warm baths and running a boat lift. It teaches fractions, ratios and proportion through puzzles with very few words. Painted look with teal sea and golden sand that turns green.">
+<style>
+html,body{margin:0;height:100%;background:#123d4c;overflow:hidden;color:#fbf0d9;font:17px/1.5 "Alegreya Sans",ui-sans-serif,system-ui,sans-serif}
+canvas{display:block;outline:none;touch-action:none}
+#wait{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:20px;text-align:center;padding:24px;background:radial-gradient(circle at 40% 35%,#2c7f86,#123d4c 55%,#2d2140)}
+h1{font:400 clamp(34px,7vw,64px)/1.05 Marcellus,Georgia,serif;margin:0}
+#bar{width:min(320px,70vw);height:12px;border-radius:6px;background:#0008;overflow:hidden}
+#fill{height:100%;width:0;border-radius:6px;background:#e9b04a}
+p{margin:0;max-width:44ch}
+</style>
+</head>
+<body>
+<canvas id="canvas" tabindex="0" aria-label="Waterworks Island game"></canvas>
+<div id="wait" role="status"><h1>Waterworks Island</h1><div id="bar"><div id="fill"></div></div><p id="note">Loading the island</p></div>
+<script src="index.js"></script>
+<script>
+{
+  // The engine is stored compressed, and unpacked here as it arrives.
+  const WASM_BYTES = __WASM_BYTES__;
+  const plainFetch = window.fetch.bind(window);
+  window.fetch = async (what, opts) => {
+    const name = String(what.url || what);
+    if (!name.endsWith('index.wasm')) return plainFetch(what, opts);
+    const packed = await plainFetch('__WASM_FILE__');
+    if (!packed.ok) return packed;
+    return new Response(packed.body.pipeThrough(new DecompressionStream('gzip')), { headers: { 'Content-Type': 'application/wasm' } });
+  };
+  const wait = document.getElementById('wait'), fill = document.getElementById('fill'), note = document.getElementById('note');
+  const fail = e => { console.error(e); note.textContent = 'The game could not start in this browser. It needs WebGL 2; try a current version of Chrome, Safari, Edge or Firefox.'; };
+  const engine = new Engine({ canvas: document.getElementById('canvas'), executable: 'index', mainPack: 'index.pck', canvasResizePolicy: 2, focusCanvas: true, args: [],
+    fileSizes: { 'index.wasm': WASM_BYTES, 'index.pck': __PCK_BYTES__ } });
+  const missing = Engine.getMissingFeatures({ threads: false });
+  if (missing.length) fail(missing.join(', '));
+  else engine.startGame({ onProgress: (now, total) => { if (total) fill.style.width = Math.min(100, now / total * 100) + '%'; } }).then(() => wait.remove(), fail);
+}
+</script>
+</body>
+</html>
