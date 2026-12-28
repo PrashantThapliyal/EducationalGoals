@@ -21,20 +21,24 @@ p{margin:0;max-width:44ch}
 <script src="index.js"></script>
 <script>
 {
-  // The engine is stored compressed, and unpacked here as it arrives.
-  const WASM_BYTES = __WASM_BYTES__;
+  // The host serves only text and media types, so the engine (compressed) and the game pack are kept as base64 text.
   const plainFetch = window.fetch.bind(window);
+  const files = { 'index.wasm': ['engine.txt', 'application/wasm', true], 'index.pck': ['pack.txt', 'application/octet-stream', false] };
   window.fetch = async (what, opts) => {
-    const name = String(what.url || what);
-    if (!name.endsWith('index.wasm')) return plainFetch(what, opts);
-    const packed = await plainFetch('__WASM_FILE__');
-    if (!packed.ok) return packed;
-    return new Response(packed.body.pipeThrough(new DecompressionStream('gzip')), { headers: { 'Content-Type': 'application/wasm' } });
+    const file = files[String(what.url || what).split('/').pop()];
+    if (!file) return plainFetch(what, opts);
+    const got = await plainFetch(file[0]);
+    if (!got.ok) return got;
+    const text = atob((await got.text()).trim());
+    const bytes = new Uint8Array(text.length);
+    for (let i = 0; i < text.length; i++) bytes[i] = text.charCodeAt(i);
+    const body = new Blob([bytes]).stream();
+    return new Response(file[2] ? body.pipeThrough(new DecompressionStream('gzip')) : body, { headers: { 'Content-Type': file[1] } });
   };
   const wait = document.getElementById('wait'), fill = document.getElementById('fill'), note = document.getElementById('note');
   const fail = e => { console.error(e); note.textContent = 'The game could not start in this browser. It needs WebGL 2; try a current version of Chrome, Safari, Edge or Firefox.'; };
   const engine = new Engine({ canvas: document.getElementById('canvas'), executable: 'index', mainPack: 'index.pck', canvasResizePolicy: 2, focusCanvas: true, args: [],
-    fileSizes: { 'index.wasm': WASM_BYTES, 'index.pck': __PCK_BYTES__ } });
+    fileSizes: { 'index.wasm': __WASM_BYTES__, 'index.pck': __PCK_BYTES__ } });
   const missing = Engine.getMissingFeatures({ threads: false });
   if (missing.length) fail(missing.join(', '));
   else engine.startGame({ onProgress: (now, total) => { if (total) fill.style.width = Math.min(100, now / total * 100) + '%'; } }).then(() => wait.remove(), fail);
