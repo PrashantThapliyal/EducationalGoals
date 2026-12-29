@@ -5,7 +5,7 @@ Two small tests for a better first island, kept apart from `waterworks_island`.
 - `puzzles/`: four water-sharing puzzles in plain shapes (one page, three.js). Serve the folder and open `index.html`.
 - `walk/`: the playable Terraces in Godot 4.8. She walks up from the beach, the camera glides into a close-up of the
   fields, and the island changes after each sub-level. `T` switches to the current game's movement and sound.
-  Browser copy: `walk/build_web.sh`.
+  Browser copy: `walk/build_web.sh`. Mac app: `godot --headless --path walk --export-release macOS build/mac/Terraces.zip`.
 
 ## Sub-levels
 
