@@ -8,13 +8,13 @@ func names() -> Array[String]:
 
 
 func build() -> void:
-	for i in 4:
-		var a: float = i * 1.7
+	for i in 5:  # curved blades, two pieces each; every normal points up so a tuft is lit like the ground it stands on
+		var a: float = i * 1.35
 		var d := Vector3(cos(a), 0, sin(a))
-		var s: Vector3 = d.cross(Vector3.UP) * 0.05
-		var tip: Vector3 = d * 0.22 + Vector3(0, 0.5 - 0.06 * i, 0)
-		k.tri(d * 0.04 - s, d * 0.04 + s, tip, Color("86b653"), Vector3.UP)
-		for j in 3:
-			var n: int = k._n.size() - 3 + j
-			k._n[n] = Vector3(0, 1, 0)
-			k._c[n] = Color("9dc75c") if j == 2 else Color("5fa045")
+		var s: Vector3 = d.cross(Vector3.UP) * 0.045
+		var h: float = 0.56 - 0.06 * i
+		var mid: Vector3 = d * 0.1 + Vector3(0, h * 0.6, 0)
+		var n: int = k._v.size()
+		for p: Array in [[d * 0.03 - s, 0.0], [d * 0.03 + s, 0.0], [mid + s * 0.75, 0.6], [mid - s * 0.75, 0.6], [d * 0.27 + Vector3(0, h, 0), 1.0]]:
+			k.vertex(p[0], Vector3.UP, Color("4f9447").lerp(Color("b9d766"), p[1]))
+		k._i.append_array([n, n + 1, n + 2, n, n + 2, n + 3, n + 3, n + 2, n + 4])

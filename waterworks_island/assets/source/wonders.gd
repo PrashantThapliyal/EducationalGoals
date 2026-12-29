@@ -19,7 +19,7 @@ func build() -> void:
 				k.blob(Vector3(s * 0.05, 0.26, 0.1), Vector3(0.022, 0.03, 0.022), Pal.INK, Color(0, 0, 0, -1), 0.0, 0, 6, 4)
 		1:
 			k.lathe(Vector3.ZERO, [Vector2(0.52, -0.3), Vector2(0.56, 0.08), Vector2(0.48, 0.14), Vector2(0, 0.14)], Color("b9b2ad"), 9, Color(0, 0, 0, -1), false)
-			k.lathe(Vector3(0, 0.145, 0), [Vector2(0.22, 0), Vector2(0.3, 0.012), Vector2(0.22, 0.02)], Color("f4ead6"), 14)
+			k.lathe(Vector3(0, 0.145, 0), [Vector2(0.22, 0), Vector2(0.3, 0.012), Vector2(0.22, 0.02)], CYAN, 14)
 		2:
 			for x: float in [-1.0, 1.0]:
 				k.box(Vector3(x, 0, 0), Vector3(0.14, 2.7, 0.14), w)
@@ -35,7 +35,7 @@ func build() -> void:
 				k.blob(Vector3(s * 0.06, 0.2, 0.08), Vector3(0.036, 0.036, 0.036), Pal.INK, Color("86bf50"), 0.0, 0, 6, 4)
 				k.blob(Vector3(s * 0.12, 0.05, -0.05), Vector3(0.05, 0.05, 0.1), Color("5c9434"), Color(0, 0, 0, -1), 0.0, 0, 6, 4)
 		4:
-			k.box(Vector3(0, 0.42, 0), Vector3(1.8, 0.1, 0.5), w.lightened(0.15))
+			k.planks(Vector3(0, 0.42, 0), Vector3(1.8, 0.1, 0.5), 3, w.lightened(0.12), true)
 			k.box(Vector3(0, 0.8, -0.24), Vector3(1.8, 0.24, 0.07), w.lightened(0.1))
 			for x: float in [-0.75, 0.75]:
 				k.box(Vector3(x, 0, 0), Vector3(0.12, 0.42, 0.42), Pal.STONE_MID)
@@ -52,7 +52,7 @@ func build() -> void:
 				var b: Vector3 = line[i].lerp(line[i + 1], 0.88)
 				k.tri(a, b, (a + b) * 0.5 + Vector3(0, -0.42, 0), c, Vector3.BACK)
 		6:
-			k.box(Vector3(0, 0, 0), Vector3(2.4, 0.9, 1.0), w.lightened(0.12))
+			k.planks(Vector3(0, 0, 0), Vector3(2.4, 0.9, 1.0), 8, w.lightened(0.08))
 			for x: float in [-1.15, 1.15]:
 				for z: float in [-0.45, 0.45]:
 					k.box(Vector3(x, 0, z), Vector3(0.1, 2.3 if z < 0 else 2.0, 0.1), w)

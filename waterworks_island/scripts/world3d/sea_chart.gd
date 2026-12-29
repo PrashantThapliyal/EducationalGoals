@@ -31,13 +31,12 @@ func _ready() -> void:
 	m.set_shader_parameter("ground", _shallows())
 	m.set_shader_parameter("half_size", 40.0)
 	m.set_shader_parameter("reach", 190.0)
-	m.set_shader_parameter("far_color", Vector3(0.65, 0.83, 0.84))
 	sea.material_override = m
 	add_child(sea)
 	var sun := DirectionalLight3D.new()
 	sun.rotation = Vector3(-0.8, 0.8, 0)
-	sun.light_color = Color("fff1d6")
-	sun.light_energy = 0.62
+	sun.light_color = Color("ffeac6")
+	sun.light_energy = 0.54
 	sun.shadow_enabled = true
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	sun.directional_shadow_max_distance = 95.0
@@ -51,8 +50,8 @@ func _ready() -> void:
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("a9b9dc")
-	env.ambient_light_energy = 0.47
+	env.ambient_light_color = Color("7f9df0")
+	env.ambient_light_energy = 0.62
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	var world := WorldEnvironment.new()
 	world.environment = env
@@ -68,6 +67,7 @@ func _ready() -> void:
 			add_child(c)
 			_mist[i["id"]] = c
 	_boat = Boat.make(_solid)
+	_boat.sea = m
 	_boat.scale = Vector3.ONE * 0.62
 	_boat.position = place("waterworks") + Vector3(4.6, 0, 2.2)
 	_boat.rotation.y = 0.9

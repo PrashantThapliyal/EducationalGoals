@@ -9,8 +9,9 @@ func names() -> Array[String]:
 func build() -> void:
 	ring(Vector3(1, 0, 0), 1.1, 0.35, 0.85, Pal.STONE, 18)
 	pool(Vector3(1, 0.7, 0), 1.12)
+	rune_ring(Vector3(1, 0.45, 0), 1.455, 10, 0.34, GOLD)
 	for side: float in [-1.0, 1.0]:
-		k.box(Vector3(1 + 1.25 * side, 0, 0), Vector3(0.18, 2.6, 0.18), Color("8a5836"))
+		k.box(Vector3(1 + 1.25 * side, 0, 0), Vector3(0.26, 2.6, 0.26), Color("8a5836"))
 	k.gable(Vector3(1, 2.5, 0), Vector3(3.4, 0.8, 1.9), Pal.TERRACOTTA, Color("8a5836"))
 	k.tube([Vector3(-0.3, 2.2, 0), Vector3(2.3, 2.2, 0)], [0.09, 0.09], Color("a9713f"))
 	k.tube([Vector3(1, 2.2, 0), Vector3(1, 1.5, 0)], [0.02, 0.02], Pal.INK, Color(0, 0, 0, -1), 5)

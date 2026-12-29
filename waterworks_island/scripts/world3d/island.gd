@@ -14,6 +14,14 @@ const JUMP := 5.6
 const GRAVITY := 15.0
 const REACH := 3.6                # how near the working spot of a place counts as being there
 const SIZE := {"spring": 2.9, "terraces": 4.2, "orchard": 1.6, "bath": 5.6, "lift": 2.9, "lighthouse": 3.7, "garden": 2.5}
+const PAVING := {"garden": [6.4, 0.1], "bath": [6.2, 0.2]}  # radius and height of a place's stone floor
+## Parts of the places that stand outside their middle, so nobody walks through them: x, z, radius.
+const PARTS := {
+	"spring": [[-2.9, -2.4, 0.8], [2.9, -2.4, 0.8], [-3.7, -1.8, 0.65], [3.7, -1.8, 0.65], [4.6, -1.2, 0.65], [5.3, 1.05, 0.5], [4.6, 1.6, 0.5]],
+	"bath": [[-3.5, 5.0, 0.7], [3.5, 5.0, 0.7], [-6.4, 6.4, 1.25]],
+	"lift": [[-2.2, -2.0, 0.75], [2.2, -2.0, 0.75], [-2.2, 2.0, 0.75], [2.2, 2.0, 0.75]],
+	"lighthouse": [[0.0, 0.0, 4.6]],
+}
 const BLOOM := 31.0
 
 var active := false
@@ -42,6 +50,8 @@ var carrier: Node3D              # something she rides on
 var carried := Vector3.ZERO
 var jump_held := false           # a longer press jumps higher
 var footfall := Footfall.new()
+var trail := Trail.new()
+var turned: float = 0.0          # how far the view has been turned by hand
 var guide: Person                # a villager who points the way
 
 var _wanderers: Array[Dictionary] = []
@@ -77,10 +87,14 @@ var _sun := DirectionalLight3D.new()
 var _env := Environment.new()
 ## Without shadows the renderer blends sunlight differently and it comes out dimmer.
 const PLAIN_SUN := 2.0
+const HAZE := 0.0032  # how fast distance fades into the sky, by land and sea
 
 var _sea: MeshInstance3D
 var _grass: MultiMeshInstance3D
 var _t: float = 0.0
+var _way_goal: String = ""
+var _way_from := Vector2.INF
+var _way_age: float = 0.0
 var _press := Vector2.INF
 var _dragged := false
 var _slow: float = 0.0
@@ -118,6 +132,7 @@ func _ready() -> void:
 	player.stepped.connect(_on_step)
 	add_child(player)
 	add_child(footfall)
+	add_child(trail)
 	footfall.bloom_with(_mats["solid"])
 	add_child(Wonders.make(self, data["wonders"], _mats["solid"]))
 	place_player(Vector2(data["start"][0], data["start"][1]), PI)
@@ -158,9 +173,8 @@ func _make_light() -> void:
 	_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	_sun.directional_shadow_max_distance = 58.0
 	_sun.directional_shadow_fade_start = 0.75
-	_sun.shadow_bias = 0.06
-	_sun.shadow_normal_bias = 1.4
-	_sun.shadow_opacity = 0.86
+	_sun.shadow_bias = 0.12
+	_sun.shadow_normal_bias = 2.4
 	add_child(_sun)
 	var sky := Sky.new()
 	sky.sky_material = _mats["sky"]
@@ -170,7 +184,7 @@ func _make_light() -> void:
 	_env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	_env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	_env.fog_enabled = true
-	_env.fog_density = 0.0022
+	_env.fog_sun_scatter = 0.15
 	_env.fog_sky_affect = 0.0
 	var w := WorldEnvironment.new()
 	w.environment = _env
@@ -240,6 +254,15 @@ func _make_places(data: Dictionary) -> void:
 		var l: Landmark = Landmark.make(id, _mats["solid"])
 		_stand(l, site_at[id], 0.0, data["sites"][id][2])
 		_marks[id] = l
+		if PAVING.has(id):
+			terrain.paving.append(Vector4(site_at[id].x, site_at[id].y, PAVING[id][0], float(data["sites"][id][2]) + PAVING[id][1]))
+		for s: Array in PARTS.get(id, []):
+			terrain.add_solid(site_at[id].x + s[0], site_at[id].y + s[1], s[2])
+		if id == "garden":  # flower beds
+			for i in 12:
+				var a: float = TAU * (i / 3 + 0.5) / 4.0
+				var o: Vector2 = Vector2.from_angle(a) * 4.4 + Vector2.from_angle(a).orthogonal() * (i % 3 - 1) * 0.8
+				terrain.add_solid(site_at[id].x + o.x, site_at[id].y + o.y, 0.7)
 		if id == "bath":  # columns, with room to walk in
 			for i in 8:
 				var a: float = TAU * (i + 0.5) / 8.0
@@ -272,6 +295,15 @@ func _make_places(data: Dictionary) -> void:
 			var q: Vector3 = n.transform * Vector3(o, 0, 0)
 			terrain.add_solid(q.x, q.z, 2.15)
 			_walls.append(Vector4(q.x, q.z, 2.9, n.position.y + 6.0))
+		var w: float = 2.1 + 0.2 * (int(h[3]) % 3)  # half its width: corners, doorstep and the jar beside it
+		for o: Array in [[-w + 0.45, -1.45, 0.85], [w - 0.45, -1.45, 0.85], [-w + 0.45, 1.45, 0.85], [w - 0.45, 1.45, 0.85], [0.5, 1.95, 0.95], [-w - 0.4, 1.7, 0.4]]:
+			var q: Vector3 = n.transform * Vector3(o[0], 0, o[1])
+			terrain.add_solid(q.x, q.z, o[2])
+	for w: Array in data["wonders"]:
+		if w[0] == "view":  # the bench
+			terrain.add_solid(w[1], w[2], 0.9)
+	for i in 3:  # crates on the jetty
+		terrain.add_solid(terrain.decks[0]["from"].x + 0.9, terrain.decks[0]["from"].y + 2.0 + i * 0.75, 0.4)
 	for p: Array in data["carvings"]:
 		var n: Node3D = Assets.scene("carved_stone", _mats["solid"])
 		var at := Vector2(p[0], p[1])
@@ -332,6 +364,7 @@ func _make_decks() -> void:
 		_stand(Assets.scene(["jetty", "bridge"][i], _mats["solid"]), a, atan2(b.x - a.x, b.y - a.y), terrain.decks[i]["h"])
 	var end: Vector2 = terrain.decks[0]["to"]
 	boat = Boat.make(_mats["solid"])
+	boat.sea = _mats["sea"]
 	boat.position = Vector3(end.x + 2.8, 0.05, end.y - 2.2)
 	boat.rotation.y = PI
 	add_child(boat)
@@ -386,7 +419,11 @@ func _rest_bed(id: String) -> void:
 func show_bed(id: String, net: FlowNetwork) -> void:
 	var b: ChannelBed = beds[id]
 	b.show_net(net)
-	terrain.beds[id] = {"at": Vector2(b.position.x, b.position.z), "half": b.half(), "h": b.position.y + ChannelBed.HIGH}
+	var things: PackedVector2Array = []
+	for c: Vector2i in net.basins.keys() + net.blocked.keys() + [net.source]:
+		var p: Vector3 = b.spot(Vector2(c))
+		things.append(Vector2(p.x, p.z))
+	terrain.beds[id] = {"at": Vector2(b.position.x, b.position.z), "half": b.half(), "h": b.position.y + ChannelBed.HIGH, "things": things}
 
 
 func _make_plants(data: Dictionary) -> void:
@@ -529,16 +566,19 @@ func refresh() -> void:
 
 func _set_dusk(k: float) -> void:
 	dusk = k
-	_sun.light_color = Color("fff1d6").lerp(Color("ff9d7e"), k)
-	_sun.light_energy = lerpf(0.62, 0.44, k) * (PLAIN_SUN if _plain else 1.0)
-	_env.ambient_light_color = Color("a9b9dc").lerp(Color("6a62a8"), k)
-	_env.ambient_light_energy = lerpf(0.47, 0.5, k)
-	_env.fog_light_color = Color("b4d9da").lerp(Color("8a5a84"), k)
+	_sun.light_color = Color("ffeac6").lerp(Color("ff9d7e"), k)
+	_sun.light_energy = lerpf(0.54, 0.44, k) * (PLAIN_SUN if _plain else 1.0)
+	_env.ambient_light_color = Color("7f9df0").lerp(Color("6a62a8"), k)
+	_env.ambient_light_energy = lerpf(0.62, 0.55, k)
+	var haze := Color(0.97, 0.89, 0.72).lerp(Color(0.86, 0.48, 0.46), k)  # the sky's colour at the horizon, as light
+	_env.fog_density = lerpf(HAZE, HAZE * 0.35, k)  # the evening is clear
+	_env.fog_light_color = haze.linear_to_srgb()
 	(_mats["sky"] as ShaderMaterial).set_shader_parameter("dusk", k)
 	(_mats["solid"] as ShaderMaterial).set_shader_parameter("glow", k)
 	var sea: ShaderMaterial = _mats["sea"]
 	sea.set_shader_parameter("dusk", k)
-	sea.set_shader_parameter("far_color", Vector3(0.70, 0.88, 0.88).lerp(Vector3(0.86, 0.48, 0.46), k))  # the sky's colour at the horizon
+	sea.set_shader_parameter("haze", _env.fog_density)
+	sea.set_shader_parameter("far_color", Vector3(haze.r, haze.g, haze.b))
 	for s in _streams:
 		(s["mat"] as ShaderMaterial).set_shader_parameter("dusk", k)
 	for id: String in _marks:
@@ -586,7 +626,7 @@ func light_beam() -> void:
 # --- camera --------------------------------------------------------------------
 
 func focus(id: String, back: float = 1.0) -> void:
-	var o: Vector2 = site_at[id]
+	var o: Vector2 = items[id] if items.has(id) else site_at[id]
 	var h: float = {"lighthouse": 6.0, "lift": 4.2, "bath": 2.6, "spring": 2.4}.get(id, 1.6)
 	var at := Vector3(o.x, terrain.ground(o.x, o.y) + h, o.y)
 	var d: float = (7.0 + h * 2.2) * back
@@ -597,6 +637,63 @@ func focus(id: String, back: float = 1.0) -> void:
 			break
 	best.y = maxf(best.y, terrain.ground(best.x, best.z) + 1.5)
 	_shot = {"at": at, "from": best}
+
+
+## Someone's face, seen from the side she stands on.
+func face(p: Person) -> void:
+	var o: Vector3 = p.position + Vector3(0, 1.3, 0)
+	var way: Vector3 = Vector3(player.position.x - o.x, 0, player.position.z - o.z).normalized().rotated(Vector3.UP, 0.75)
+	var from: Vector3 = o + way * 3.6 + Vector3(0, 0.5, 0)
+	from.y = maxf(from.y, terrain.ground(from.x, from.z) + 0.8)
+	_shot = {"at": o - Vector3(0, 0.35, 0), "from": from}
+
+
+## A look at the next thing to do, and then along the way that leads there.
+func show_goal() -> void:
+	var goal: String = GameState.next_goal()
+	if goal == "":
+		return
+	focus(goal)
+	await get_tree().create_timer(2.8).timeout
+	face_way()
+
+
+func face_way() -> void:
+	_way_goal = ""
+	_show_way(0.0)
+	var far: float = 0.0
+	for i in range(1, trail.way.size()):
+		far += trail.way[i - 1].distance_to(trail.way[i])
+		if far > 5.0 or i == trail.way.size() - 1:
+			var to: Vector2 = trail.way[i] - pos
+			yaw = atan2(-to.x, -to.y)
+			_heading = atan2(to.x, to.y)
+			break
+	release_view()
+
+
+## Where to stand for something: the working spot of a place, or the thing itself.
+func goal_spot(id: String) -> Vector2:
+	return items[id] if items.has(id) else site_at[id] + (Landmark.STAND.get(id, Vector2.ZERO) as Vector2)
+
+
+func _show_way(delta: float) -> void:
+	var goal: String = GameState.next_goal()
+	trail.visible = goal != "" and not errand.is_finite() and carrier == null
+	if not trail.visible:
+		return
+	_way_age += delta
+	if goal != _way_goal or (_way_age > 0.5 and pos.distance_to(_way_from) > 1.0):
+		_way_goal = goal
+		_way_age = 0.0
+		_way_from = pos
+		var way := PackedVector2Array([pos])
+		way.append_array(terrain.route(pos, goal_spot(goal)))
+		trail.way = way
+		trail.beam.position = above(goal, 0.0)
+	var near: float = pos.distance_to(goal_spot(goal))
+	trail.beam.visible = near > 5.0
+	trail.run(delta, terrain, pos)
 
 
 func view(at: Vector3, from: Vector3) -> void:
@@ -633,7 +730,7 @@ func _camera(delta: float) -> void:
 	camera.position.y = maxf(camera.position.y, maxf(terrain.ground(camera.position.x, camera.position.z) + 0.5, 0.6))
 	_fov = lerpf(_fov, 52.0 + (6.0 if _shot.is_empty() and _vel.length() > RUN + 0.6 else 0.0), 1.0 - exp(-delta * 4.0))
 	camera.fov = _fov
-	for m: String in ["tree", "flower"]:  # leaves between the camera and her thin out
+	for m: String in ["tree", "flower", "grass"]:  # leaves between the camera and her thin out, and grass parts around her
 		(_mats[m] as ShaderMaterial).set_shader_parameter("eye", camera.position)
 		(_mats[m] as ShaderMaterial).set_shader_parameter("her", player.position + Vector3(0, 1.1, 0) if _shot.is_empty() else camera.position)
 	if camera.position.distance_to(_cam_at) > 0.1:
@@ -653,6 +750,7 @@ func snap_camera() -> void:
 
 func turn_view(by: Vector2) -> void:
 	yaw -= by.x * 0.0052
+	turned += absf(by.x) * 0.0052
 	pitch = clampf(pitch + by.y * 0.004, -0.12, 1.15)
 	_look_idle = 0.0
 
@@ -755,6 +853,7 @@ func _process(delta: float) -> void:
 	_look_around(delta)
 	_walk_village(delta)
 	_animate_life()
+	_show_way(delta)
 	_camera(delta)
 	_ping_t = maxf(0.0, _ping_t - delta * 1.4)
 	_ping.visible = _ping_t > 0.0
@@ -873,7 +972,7 @@ func _move(delta: float) -> void:
 		_route.clear()
 	var moved: float = before.distance_to(pos) / maxf(delta, 0.0001)
 	if not _route.is_empty():
-		_stuck = _stuck + delta if moved < 0.4 else 0.0
+		_stuck = _stuck + delta if moved < 0.4 and active else 0.0
 		if _stuck > 0.6:
 			_route.clear()
 	var old: float = _heading

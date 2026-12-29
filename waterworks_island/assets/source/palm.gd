@@ -16,7 +16,7 @@ func build() -> void:
 	for i in 8:
 		var t: float = i / 7.0
 		p.append(Vector3(lean * t * t, -0.4 + (top.y + 0.4) * t, 0.2 * t))
-		r.append(lerpf(0.24, 0.13, t) + (0.025 if i % 2 else 0.0))
+		r.append(lerpf(0.30, 0.15, t) + (0.04 if i % 2 else 0.0))
 	k.tube(p, r, Color(Color("9b7350"), 0.0), Color(Color("b48d61"), 0.0))
 	for i in 9:
 		var a: float = TAU * i / 9.0 + v
@@ -33,5 +33,8 @@ func build() -> void:
 			k.face(last, last + side * last_w + Vector3(0, -last_w * 0.5, 0), q + side * w + Vector3(0, -w * 0.5, 0), q, g.darkened(0.08))
 			last = q
 			last_w = w
+	for i in k._n.size():  # fronds take the light from above
+		if k._c[i].a == 1.0 and k._n[i].y < 0.0:
+			k._n[i] = -k._n[i]
 	for i in 3:
 		k.blob(top + Vector3(cos(i * 2.1) * 0.2, -0.12, sin(i * 2.1) * 0.2), Vector3(0.14, 0.16, 0.14), Color(Color("8a5a35"), 0.0), Color(Color("5d3a28"), 0.0), 0.0, 0, 7, 5)

@@ -1,0 +1,49 @@
+{
+"intro": [
+{"look": "isle", "text": "This is Waterworks Island. One spring at the top used to feed everything: the fields, the baths, the boat lift, even the lighthouse."},
+{"look": "spring", "text": "Then a storm broke the channels. The spring ran dry, and the island dried up with it."},
+{"look": "lighthouse", "text": "Without water the lighthouse went dark, so no boat could find us. Yours is the first in a hundred days."},
+{"look": "guide", "who": "guide", "name": "Nilo", "text": "You came! I'm Nilo. We need a water keeper: someone who can share the water so that every place gets its fair part."},
+{"look": "guide", "who": "guide", "name": "Nilo", "text": "Mend six places, from the spring to the lighthouse. Each one you mend brings a part of the island back to life."},
+{"look": "goal", "who": "guide", "name": "Nilo", "text": "First you need the old keeper's trowel, to dig with. It's under that beam of light. Follow the arrows on the ground."}
+],
+"places": {
+"spring": {"name": "Bram", "ask": ["You found the trowel! I'm Bram. I look after the spring, but the channels are full of earth.", "Dig the water a way through. All of it is 100%. When it forks, it shares itself equally."], "thanks": "Listen to that! Water, after a hundred days. It's running down to the terraces already. Ines will need you there."},
+"terraces": {"name": "Ines", "ask": ["My crops need different amounts of water, and I can't get the shares right.", "Think how much is left each time the stream forks. Half of a half is less than you'd expect!"], "thanks": "Look at them grow! Rosa's orchard is next. The stream is on its way there now."},
+"orchard": {"name": "Rosa", "ask": ["Every home around my orchard should get the same amount, but one stream has more homes than the other.", "Count the homes, then share the water to match."], "thanks": "Fair shares for everyone! Now the bath house is still cold. Samir has lost the copper ladle that goes with it."},
+"bath": {"name": "Samir", "ask": ["You have my ladle! My guests want their bath exactly as warm as the small tub.", "It isn't how much hot water you pour that counts. It's how much hot for each cold."], "thanks": "Perfect! Not one shiver. Odo's boat lift is stuck, though. A gear fell out of it somewhere near the terraces."},
+"lift": {"name": "Odo", "ask": ["That's my gear! Now the lift can move again. Every turn of the wheel lifts it by the same amount.", "Work out how many turns reach the ledge. Then climb on, and we'll see."], "thanks": "Smooth as anything! Now everything is ready for the lighthouse. It's across the rope bridge. Maren is waiting."},
+"lighthouse": {"name": "Maren", "ask": ["The last place, and the hardest. The lamp needs water, oil and its lens.", "Share the water, mix the oil, then raise the lens. You know how to do all three."], "thanks": "It's ready. Let's light it together."}
+},
+"goals": {
+"trowel": ["Find the trowel", "Follow the arrows from the jetty"],
+"spring": ["Mend the Spring", "Dig a way for the water"],
+"terraces": ["Mend the Terraces", "Give each field its share"],
+"orchard": ["Mend the Old Orchard", "Share the water between the homes"],
+"ladle": ["Find the ladle", "It lies in the hills near the Spring"],
+"bath": ["Mend the Warm Baths", "Mix the water to the right warmth"],
+"gear": ["Find the gear", "It lies west of the Terraces"],
+"lift": ["Mend the Boat Lift", "Work out the turns of the wheel"],
+"lighthouse": ["Light the Lighthouse", "Cross the rope bridge"],
+"": ["The island is awake", "Build in the Water Garden, or sail on"]
+},
+"how": {
+"channel": "Drag from the water to dig. Fill every glass to its mark.",
+"guess": "How high will the water come? Drag up the glass to mark it, then press play.",
+"compare": "Which tub is warmer? Pick one.",
+"mix": "Tap the jugs to pour. Make the big tub as warm as the small one.",
+"percent": "Tap the jugs to pour. Make the orange share match the card.",
+"lift": "Choose how many turns reach the ledge, then press play.",
+"part": "Choose the turns that lift it to the percentage on the card, then press play.",
+"gears": "Pick the gear that stops at the ledge, then press play.",
+"garden": "Build whatever you like: pick a piece, then tap a square. Drag to dig."
+},
+"lessons": [
+["Click the ground to walk there. Or hold W A S D.", "Tap the ground to walk there."],
+["Drag to look around.", "Drag to look around."],
+["Press Space to jump. Hold it to go higher.", "Tap the arrow button to jump."],
+["Follow the blue arrows to the trowel.", "Follow the blue arrows to the trowel."],
+["Press M, or the map button, to see the whole island.", "Tap the map button to see the whole island."],
+["Follow the arrows to the Spring. Press E there to start.", "Follow the arrows to the Spring. Tap the button there to start."]
+]
+}

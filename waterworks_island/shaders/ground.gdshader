@@ -40,14 +40,15 @@ void fragment() {
 	c = mix(sand, c, smoothstep(1.35, 2.4, at.y + n * 0.8 - 0.4));
 	c = mix(c, mix(mix(vec3(0.89, 0.75, 0.52), vec3(0.79, 0.62, 0.41), fine), tone_dry * 1.12, 0.42), smoothstep(0.3, 0.75, wear + (fine - 0.5) * 0.3));
 	float band = sin(at.y * 3.4 + noise(at.xz * 0.3) * 5.0) * 0.5 + 0.5;
-	vec3 rock = mix(vec3(0.70, 0.50, 0.39), vec3(0.51, 0.36, 0.33), band * 0.7 + noise(vec2(at.x + at.z, at.y * 2.0)) * 0.4);
+	vec3 rock = mix(vec3(0.70, 0.50, 0.39), vec3(0.51, 0.36, 0.33), band * 0.7 + noise(vec2(at.x + at.z, at.y * 2.0)) * 0.2);
 	rock = mix(rock, vec3(0.80, 0.66, 0.52), smoothstep(12.0, 22.0, at.y) * 0.7);
 	float steep = smoothstep(0.80, 0.68, up.y + (n - 0.5) * 0.12);
 	c = mix(c, rock, steep);
-	c *= 0.94 + fine * 0.1;
+	c *= 0.98 + fine * 0.035;
 	c = mix(c, c * vec3(0.62, 0.66, 0.66), smoothstep(0.5, 0.05, at.y));
-	ALBEDO = c;
+	ALBEDO = c / (1.0 + 0.22 * smoothstep(0.55, 0.95, c.g));  // pale sand keeps its colour in full sun
 	EMISSION = vec3(0.75, 0.95, 0.45) * pulse * smoothstep(0.0, 0.12, wet) * smoothstep(0.45, 0.12, wet) * 0.55;
+	HEMISPHERE
 	ROUGHNESS = 1.0;
 }
 #include "light3d.gdshaderinc"

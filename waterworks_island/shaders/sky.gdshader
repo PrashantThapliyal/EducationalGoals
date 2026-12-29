@@ -7,7 +7,10 @@ float noise(vec2 p) {
 }
 void sky() {
 	float y = max(EYEDIR.y, 0.0);
-	vec3 day = mix(vec3(0.70, 0.88, 0.88), vec3(0.20, 0.55, 0.76), pow(y, 0.55));
+	vec3 day = mix(vec3(0.97, 0.89, 0.72), vec3(0.40, 0.74, 0.82), smoothstep(0.0, 0.13, y));  // the haze colour in island.gd
+	day = mix(day, vec3(0.07, 0.32, 0.66), smoothstep(0.12, 0.95, y));
+	float sun = max(dot(EYEDIR, LIGHT0_DIRECTION), 0.0);
+	day += vec3(1.0, 0.72, 0.36) * (pow(sun, 7.0) * 0.22 + smoothstep(0.9985, 0.999, sun)) * smoothstep(0.0, 0.1, y);
 	vec3 night = mix(vec3(0.86, 0.48, 0.46), vec3(0.10, 0.10, 0.32), pow(y, 0.45));
 	vec2 p = EYEDIR.xz / (y + 0.22) * 1.6;
 	float c = noise(p + 3.0) * 0.55 + noise(p * 2.3) * 0.3 + noise(p * 5.0) * 0.15;

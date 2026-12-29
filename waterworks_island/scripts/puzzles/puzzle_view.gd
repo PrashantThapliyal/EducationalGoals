@@ -141,7 +141,28 @@ func _paint_top() -> void:
 		m.flush(_top)
 		Tokens.draw(_top, _reveal_line, Vector2(0, y - 10), 80)
 	m.flush(_top)
+	var how: String = GameState.story["how"].get(_how(), "")
+	if how != "" and not busy and _reveal < 0.1:
+		var w2: float = Pal.BODY.get_string_size(how, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x + 44
+		var c := Vector2(0, -size.y * 0.5 + 134)
+		m.rounded(Rect2(c - Vector2(w2 * 0.5, 20), Vector2(w2, 40)), 18, Color(0.05, 0.17, 0.25, 0.8))
+		m.flush(_top)
+		Pal.centered(_top, Pal.BODY, how, c, 24, Pal.PAPER)
 	Pal.centered(_top, Pal.TITLE, site["name"], Vector2(0, -size.y * 0.5 + 48), 34, Pal.PAPER)
+
+
+## Which line of data/story.json says what to do here.
+func _how() -> String:
+	if stages.is_empty():
+		return "garden"
+	var l: Dictionary = level()
+	for k: String in ["guess", "compare", "gears"]:
+		if l.has(k):
+			return k
+	match kind_of(stage):
+		"mix": return "percent" if l.get("percent", false) else "mix"
+		"lift": return "part" if l.has("total") else "lift"
+	return "channel"
 
 
 ## A little shade behind the title and buttons; the island itself is the board.

@@ -10,6 +10,7 @@ var main: Node
 var shots: String = ""
 var part: String = "story"
 var problems: int = 0
+var quick := false
 
 
 func _ready() -> void:
@@ -22,6 +23,7 @@ func _ready() -> void:
 	GameState.persist = false
 	GameState.reset()
 	Sfx.muted = true
+	quick = part != "story"
 	if part == "story2":
 		GameState.runs["story"] = {}
 		for id: String in ["spring", "terraces", "orchard"]:
@@ -58,7 +60,14 @@ func _story(isle: Vector2) -> void:
 	await until(func() -> bool: return main.island != null, 8.0)
 	await wait(3.2)
 	await shot("arriving")
-	await until(func() -> bool: return main.island.active, 15.0)
+	await until(func() -> bool: return main.tale != null, 15.0)
+	for i in GameState.story["intro"].size():
+		expect(main.tale != null and main.tale.at == i, "the opening reaches line %d" % (i + 1))
+		await wait(2.6)
+		await shot("intro_%d" % (i + 1))
+		await click(vs() * 0.5)
+	quick = true
+	expect(main.tale == null and main.island.active, "the opening ends and play begins")
 	await wait(1.6)
 	await shot("jetty")
 	# a real click on the ground walks there
@@ -79,12 +88,30 @@ func _story(isle: Vector2) -> void:
 		await get_tree().process_frame
 	button(vs() * 0.5 + Vector2(220, 0), false)
 	expect(absf(main.island.yaw - turned) > 0.5, "dragging turns the view")
+	await wait(0.2)
+	main.island.jump()
+	await wait(0.3)
+	expect(GameState.lesson == 3, "walking, looking and jumping are learned by doing them")
+	await wait(0.8)
+	await click(Vector2(126, 52))
+	expect(main.map != null, "the map opens")
+	await wait(0.3)
+	await shot("map")
+	await click(main.map.row(3).get_center())
+	expect(main.map != null, "a place that is still shut cannot be picked")
+	await click(main.map.spot(main.island.items["trowel"]))
+	expect(main.map == null and main.island.walking(), "picking the trowel on the map sends her there")
 	main.island._enter("spring")
 	expect(main.puzzle == null, "the spring stays shut without the trowel")
 	main.island.release_view()
 	await go(main.island.items["trowel"])
 	await wait(0.4)
 	expect(GameState.items.has("trowel"), "walking over the trowel picks it up")
+	await wait(1.6)
+	await shot("look_ahead")
+	await until(func() -> bool: return main.island.active, 10.0)
+	await wait(0.6)
+	await shot("on_the_way")
 	await _mend_places(["spring", "terraces", "orchard"])
 
 
@@ -100,7 +127,7 @@ func _mend_places(places: Array) -> void:
 		await wait(2.2)
 		await shot(id + "_bloom")
 		if id != "lighthouse":
-			await until(func() -> bool: return main.island.active, 20.0)
+			await until(func() -> bool: return main.island.active, 30.0)
 
 
 func _second_half(isle: Vector2) -> void:
@@ -160,6 +187,12 @@ func _replay(isle: Vector2) -> void:
 		await until(func() -> bool: return main.island.active, 40.0)
 		expect(GameState.restored(id), id + " is mended")
 	expect(GameState.run_done(part), "the level is recorded as finished")
+
+
+## Once the opening has been read by clicking, later talk is clicked away as it comes.
+func _process(_delta: float) -> void:
+	if quick and main and main.tale:
+		main.tale.next()
 
 
 func vs() -> Vector2:

@@ -7,6 +7,9 @@ const HIP := 0.93
 const THIGH := 0.43
 const SHIN := 0.42
 const ANKLE := 0.075
+const BROW := 0.17
+const CAPE := 0.86      # length of a cape
+const CAPE_LINKS := 8
 
 var speed: float = 0.0          # metres per second over the ground
 var grounded := true
@@ -40,6 +43,8 @@ var _drop: float = 0.0
 var _foot_y: Array[float] = [0.0, 0.0]
 var _chains: Array[Dictionary] = []
 var _was_grounded := true
+var _cape: MeshInstance3D
+var _cape_shape: Array = []     # the cape as it was modelled
 
 signal stepped
 
@@ -65,12 +70,17 @@ func _find_parts() -> void:
 		_fore.append(find_child("fore_" + s, true, false))
 		_eyes.append(find_child("eye_" + s, true, false))
 		_brows.append(find_child("brow_" + s, true, false))
-	_chain("braid", 0.066)
-	_chain("scarf_l", 0.095)
-	_chain("scarf_r", 0.095)
+	_chain("braid", 0.066 * 1.2)
+	_cape = find_child("cape", true, false)
+	if _cape:
+		_chains.append({"parent": _cape.get_parent(), "at": _cape.position, "gap": CAPE / CAPE_LINKS, "nodes": [] as Array[Node3D], "links": CAPE_LINKS, "off": 0.135, "wind": 2.4, "p": PackedVector3Array(), "q": PackedVector3Array()})
+		_cape_shape = _cape.mesh.surface_get_arrays(0)
+		_cape.mesh = ArrayMesh.new()
+		_cape.top_level = true
+		_cape.global_transform = Transform3D.IDENTITY
 
 
-## Hanging things (braid, scarf ends) are chains of points that lag behind the body.
+## Hanging things (braid, cape) are chains of points that lag behind the body.
 func _chain(called: String, gap: float) -> void:
 	var nodes: Array[Node3D] = []
 	while true:
@@ -80,7 +90,7 @@ func _chain(called: String, gap: float) -> void:
 		nodes.append(n)
 	if nodes.is_empty():
 		return
-	_chains.append({"parent": nodes[0].get_parent(), "at": nodes[0].position, "gap": gap, "nodes": nodes, "p": PackedVector3Array(), "q": PackedVector3Array()})
+	_chains.append({"parent": nodes[0].get_parent(), "at": nodes[0].position, "gap": gap, "nodes": nodes, "links": nodes.size(), "off": 0.19 if find_child("cape", true, false) else 0.125, "wind": 1.0, "p": PackedVector3Array(), "q": PackedVector3Array()})
 	for n in nodes:
 		n.top_level = true
 
@@ -95,12 +105,12 @@ func _swing_chains(delta: float) -> void:
 		var p: PackedVector3Array = c["p"]
 		var q: PackedVector3Array = c["q"]
 		if p.is_empty() or p[0].distance_to(root) > 2.0:
-			p.resize(nodes.size() + 1)
+			p.resize(int(c["links"]) + 1)
 			for i in p.size():
 				p[i] = root + Vector3(0, -gap * i, 0) + back * 0.02 * i
 			q = p.duplicate()
 		var dt: float = minf(delta, 0.033)
-		var wind: Vector3 = Vector3(sin(_t * 1.3) + 0.6, 0.1 * sin(_t * 3.1), cos(_t * 0.9) * 0.5) * 1.2
+		var wind: Vector3 = Vector3(sin(_t * 1.3) + 0.6, 0.1 * sin(_t * 3.1), cos(_t * 0.9) * 0.5) * 1.2 * float(c["wind"])
 		p[0] = root
 		for i in range(1, p.size()):
 			var v: Vector3 = (p[i] - q[i]) * 0.9
@@ -111,15 +121,42 @@ func _swing_chains(delta: float) -> void:
 				p[i] = p[i - 1] + (p[i] - p[i - 1]).normalized() * gap
 				var flat: Vector3 = p[i] - center  # stay behind the back
 				var depth: float = flat.dot(back)
-				if depth < 0.125:
-					p[i] += back * (0.125 - depth)
+				var rest: float = float(c["off"]) + maxf(0.0, -0.25 - flat.y) * (0.16 + maxf(0.0, sin(_skirt[1].rotation.x)))
+				if depth < rest:
+					p[i] += back * (rest - depth)
+				p[i].y = maxf(p[i].y, global_position.y + 0.04)
 		c["p"] = p
 		c["q"] = q
 		var side: Vector3 = global_basis.x.normalized()
+		if nodes.is_empty():
+			_drape(p, side, gap)
 		for i in nodes.size():
 			var y: Vector3 = (p[i] - p[i + 1]).normalized()
 			var z: Vector3 = side.cross(y).normalized()
 			nodes[i].global_transform = Transform3D(Basis(y.cross(z).normalized(), y, z), p[i])
+
+
+## Bends the cape's cloth along its chain, with a ripple that runs down it in the wind.
+func _drape(p: PackedVector3Array, side: Vector3, gap: float) -> void:
+	var v: PackedVector3Array = _cape_shape[Mesh.ARRAY_VERTEX].duplicate()
+	var n: PackedVector3Array = _cape_shape[Mesh.ARRAY_NORMAL].duplicate()
+	var size: float = global_basis.x.length()
+	var ways: Array[Vector3] = []  # out from the back, at each point of the chain
+	for i in p.size():
+		ways.append(side.cross((p[maxi(i - 1, 0)] - p[mini(i + 1, p.size() - 1)]).normalized()).normalized())
+	for i in v.size():
+		var down: float = clampf(-v[i].y * size / gap, 0.0, p.size() - 1.001)
+		var k: int = int(down)
+		var out: Vector3 = ways[k].lerp(ways[k + 1], down - k)
+		var ripple: float = 0.022 * sin(_t * 4.2 + down * 1.1 + v[i].x * 9.0) * down / p.size() * (1.0 + 1.5 * _run)
+		v[i] = p[k].lerp(p[k + 1], down - k) + side * v[i].x * size + out * (v[i].z + ripple) * size
+		n[i] = (side * n[i].x + out * n[i].z).normalized()
+	var a: Array = _cape_shape.duplicate()
+	a[Mesh.ARRAY_VERTEX] = v
+	a[Mesh.ARRAY_NORMAL] = n
+	var m: ArrayMesh = _cape.mesh
+	m.clear_surfaces()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
 
 
 func _ease_pose(k: String, delta: float) -> float:
@@ -256,7 +293,7 @@ func _process(delta: float) -> void:
 		var s: float = -1.0 if i == 0 else 1.0
 		_eyes[i].scale.y = 0.1 if shut else 1.0
 		_brows[i].rotation.z = s * -0.35 * (1.0 - mood) + s * -0.06
-		_brows[i].position.y = 0.163 + 0.008 * cheer - 0.003 * (1.0 - mood)
+		_brows[i].position.y = BROW + 0.008 * cheer - 0.003 * (1.0 - mood)
 	_swing_chains(delta)
 
 

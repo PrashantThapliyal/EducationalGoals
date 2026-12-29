@@ -9,6 +9,8 @@ var island: Island
 var puzzle: PuzzleView
 var journal: Journal
 var levels: LevelCard
+var map: IslandMap
+var tale: Tale
 
 var _ui: Control
 var _home: Control
@@ -17,11 +19,11 @@ var _signs: Control
 var _enter: IconButton
 var _jump: IconButton
 var _banner: Label
-var _keys: Label
 var _veil: ColorRect
 var _found: Control
 var _sounds: Array[IconButton] = []
 var _t: float = 0.0
+var _lesson_mark := Vector2.INF     # where she was, or how far the view had turned, when a first step was asked for
 var _busy := false
 
 
@@ -178,7 +180,6 @@ func _close_levels() -> void:
 
 func sail(id: String, which: String) -> void:
 	_busy = true
-	var first: bool = not GameState.started or GameState.run != which
 	GameState.start_run(which)
 	Sfx.fanfare()
 	_home.visible = false
@@ -190,15 +191,18 @@ func sail(id: String, which: String) -> void:
 	add_child(island)
 	move_child(island, 0)
 	island.site_entered.connect(open_site)
-	island.item_found.connect(func(_i: String) -> void: Sfx.fanfare())
+	island.item_found.connect(func(_i: String) -> void:
+		Sfx.fanfare()
+		_look_ahead())
 	island.carving_found.connect(_on_carving)
 	_fade(0.0)
 	await island.arrive()
+	_busy = false
+	if not GameState.finished() and GameState.untold("intro"):
+		await tell(GameState.story["intro"])
+		island.face_way()
 	_hud.visible = true
 	island.active = true
-	_busy = false
-	if first and which == "story":
-		_show_keys()
 
 
 func go_home() -> void:
@@ -230,6 +234,10 @@ func _build_hud() -> void:
 	book.position = Vector2(24, 22)
 	book.pressed.connect(open_journal)
 	_hud.add_child(book)
+	var chart_button: IconButton = IconButton.make("map", 30)
+	chart_button.position = Vector2(96, 22)
+	chart_button.pressed.connect(open_map)
+	_hud.add_child(chart_button)
 	_sounds.append(_corner_button(_hud, "sound", 24, _toggle_sound))
 	_corner_button(_hud, "sail", 92, go_home)
 	_signs = _full(_hud)
@@ -251,28 +259,13 @@ func _build_hud() -> void:
 	bag.draw.connect(func() -> void:
 		var m := MeshPaint.new()
 		for i in GameState.items.size():
-			var c := Vector2(126 + i * 58, 52)
+			var c := Vector2(198 + i * 58, 52)
 			m.glow(c + Vector2(0, 5), Vector2(32, 30), Color(0.1, 0, 0.1, 0.4))
 			m.rounded(Rect2(c - Vector2(24, 24), Vector2(48, 48)), 12, Pal.PAPER, Pal.PAPER_LOW)
 			Icons.draw(m, GameState.items[i], c, 15)
 		m.flush(bag))
 	GameState.changed.connect(bag.queue_redraw)
 	_hud.add_child(bag)
-	_keys = _text(25, Pal.BODY)
-	_keys.text = "Click to walk, or use W A S D        Drag to look around        Hold Space to jump higher"
-	if DisplayServer.is_touchscreen_available():
-		_keys.text = "Tap to walk        Drag to look around"
-	_keys.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	_keys.offset_top = -64
-	_keys.modulate.a = 0.0
-	_hud.add_child(_keys)
-
-
-func _show_keys() -> void:
-	var tw := create_tween()
-	tw.tween_property(_keys, "modulate:a", 1.0, 0.5)
-	tw.tween_interval(9.0)
-	tw.tween_property(_keys, "modulate:a", 0.0, 1.0)
 
 
 func _process(delta: float) -> void:
@@ -290,6 +283,7 @@ func _process(delta: float) -> void:
 		var p: Vector2 = island.on_screen(island.player.position + Vector3(0, 2.15, 0))
 		if p.is_finite():
 			_enter.position = p + Vector2(-34, -76 + sin(_t * 3.0) * 4.0)
+	_teach()
 	island.jump_held = Input.is_physical_key_pressed(KEY_SPACE) or _jump._down
 	if puzzle == null:
 		var wet: float = 0.0
@@ -298,13 +292,54 @@ func _process(delta: float) -> void:
 		Sfx.water_level(0.12 + wet * 0.5)
 
 
-## Thought bubbles over people who are near. Everything else that guides her is out on the island.
+## The first steps, one at a time. Each is done by doing it.
+func _teach() -> void:
+	var n: int = GameState.lesson
+	if n >= 6 or GameState.run != "story" or not island.active:
+		return
+	if _lesson_mark == Vector2.INF:
+		_lesson_mark = island.pos if n == 0 else Vector2(island.turned, 0)
+	var learned: bool = false
+	match n:
+		0: learned = island.pos.distance_to(_lesson_mark) > 3.0
+		1: learned = island.turned - _lesson_mark.x > 0.4
+		2: learned = island._vy > 0.0 and not island._grounded
+	if n < 4 and GameState.items.has("trowel"):
+		n = 3
+		learned = true
+	if GameState.done("spring") > 0:
+		n = 5
+		learned = true
+	if learned:
+		_learned(n)
+
+
+func _learned(n: int) -> void:
+	if GameState.lesson > n:
+		return
+	GameState.lesson = n + 1
+	GameState.save()
+	_lesson_mark = Vector2.INF
+	Sfx.note(n + 3, -8.0)
+
+
+## What to do next, where it is, and the first steps; and thought bubbles over people who are near.
 func _draw_signs() -> void:
 	if island == null or not island.active:
 		return
 	var m := MeshPaint.new()
 	var view := Rect2(Vector2.ZERO, _signs.size)
-	var room: Rect2 = view.grow(-46)
+	var texts: Array = []
+	_draw_goal(m, texts)
+	if GameState.lesson < 6 and GameState.run == "story":
+		var words: String = GameState.story["lessons"][GameState.lesson][1 if DisplayServer.is_touchscreen_available() else 0]
+		var c := Vector2(view.size.x * 0.5, view.size.y - 62)
+		var w: float = Pal.BODY.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 28).x + 64
+		m.rounded(Rect2(c - Vector2(w * 0.5 + 3, 33), Vector2(w + 6, 66)), 24, Pal.BRASS, Pal.BRASS_DARK)
+		m.rounded(Rect2(c - Vector2(w * 0.5, 30), Vector2(w, 60)), 22, Pal.PAPER, Pal.PAPER_LOW)
+		texts.append([Pal.BODY, words, c + Vector2(0, -6), 28, Pal.INK])
+		for i in 6:
+			m.ellipse(c + Vector2((i - 2.5) * 16, 19), Vector2(4, 4), Pal.WATER_DARK if i < GameState.lesson else (Pal.TERRACOTTA if i == GameState.lesson else Pal.STONE_MID))
 	for id: String in island.people:
 		var lock: String = GameState.locked_by(id)
 		var mended: bool = GameState.restored(id)
@@ -316,20 +351,71 @@ func _draw_signs() -> void:
 		if at.is_finite() and view.grow(-20).has_point(at):
 			Figure.bubble(m, at + Vector2(0, -20), "heart" if mended else (GameState.sites[id]["item"] if lock == "item" else "drop"), _t)
 	m.flush(_signs)
+	for t: Array in texts:
+		Pal.centered(_signs, t[0], t[1], t[2], t[3], t[4])
+
+
+## The task at the top, and a marker over its place that waits at the edge of the screen when it is out of view.
+func _draw_goal(m: MeshPaint, texts: Array) -> void:
+	var goal: String = GameState.next_goal()
+	var words: Array = GameState.story["goals"][goal]
+	var w: float = maxf(Pal.TITLE.get_string_size(words[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 27).x, Pal.BODY.get_string_size(words[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x) + 52
+	var c := Vector2(_signs.size.x * 0.5, 54)
+	m.rounded(Rect2(c - Vector2(w * 0.5, 36), Vector2(w, 72)), 22, Color(0.05, 0.17, 0.25, 0.8))
+	texts.append([Pal.TITLE, words[0], c + Vector2(0, -12), 27, Pal.PAPER])
+	texts.append([Pal.BODY, words[1], c + Vector2(0, 17), 21, Pal.WATER_LIGHT])
+	if goal == "":
+		return
+	var far: float = island.pos.distance_to(island.goal_spot(goal))
+	if far < 6.0:
+		return
+	var p: Vector3 = island.above(goal, 1.6 if island.items.has(goal) else 4.0)
+	var room := Rect2(70, 130, _signs.size.x - 140, _signs.size.y - 260)
+	var mid: Vector2 = room.get_center()
+	var at: Vector2 = island.on_screen(p)
+	var out: bool = not at.is_finite() or not room.has_point(at)
+	if out:
+		var v: Vector3 = island.camera.global_transform.affine_inverse() * p
+		var d := Vector2(v.x, -v.y if v.z < 0.0 else absf(v.y) + 0.5 * v.z).normalized()
+		at = mid + d * minf(room.size.x * 0.5 / maxf(absf(d.x), 0.001), room.size.y * 0.5 / maxf(absf(d.y), 0.001))
+		var tip: Vector2 = at + d * 42
+		m.poly([tip, at + d * 24 + d.orthogonal() * 15, at + d * 24 - d.orthogonal() * 15], Color("1b74b0"))
+	else:
+		at.y += sin(_t * 3.0) * 4.0
+		m.poly([at + Vector2(-9, 22), at + Vector2(9, 22), at + Vector2(0, 38)], Color("1b74b0"))
+	m.ellipse(at, Vector2(27, 27), Color("1b74b0"))
+	m.ellipse(at, Vector2(23, 23), Pal.PAPER, Pal.PAPER_LOW)
+	Icons.draw(m, goal if island.items.has(goal) else "drop", at, 14)
+	var tag: Vector2 = at + Vector2(0, -42 if not out or at.y > mid.y else 46)
+	if out and absf(at.x - mid.x) > room.size.x * 0.49:
+		tag = at + Vector2(0, -42)
+	m.rounded(Rect2(tag - Vector2(30, 13), Vector2(60, 26)), 12, Color(0.05, 0.17, 0.25, 0.8))
+	texts.append([Pal.BODY, "%d m" % roundi(far), tag, 19, Pal.PAPER])
 
 
 func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventKey and e.pressed and not e.echo:
-		if e.keycode == KEY_ESCAPE:
+		if tale:
+			if e.keycode == KEY_ESCAPE:
+				tale.over.emit()
+			elif e.keycode in [KEY_SPACE, KEY_ENTER, KEY_E]:
+				tale.next()
+		elif e.keycode == KEY_ESCAPE:
 			if journal:
 				close_journal()
+			elif map:
+				close_map()
 			elif levels:
 				_close_levels()
 			elif puzzle and not puzzle.busy:
 				_close_puzzle()
+		elif e.keycode == KEY_M and map:
+			close_map()
 		elif island and island.active:
 			if e.keycode in [KEY_E, KEY_ENTER]:
 				island.enter_near()
+			elif e.keycode == KEY_M:
+				open_map()
 			elif e.keycode == KEY_SPACE:
 				island.jump()
 	elif chart and not _busy and not levels:
@@ -376,7 +462,12 @@ func open_site(id: String) -> void:
 		return
 	if GameState.locked_by(id) != "":
 		Sfx.nope()
+		say(GameState.why_locked(id))
 		return
+	if id == "spring":
+		_learned(5)
+	if GameState.story["places"].has(id) and GameState.untold(id):
+		await tell(_said_by(id, GameState.story["places"][id]["ask"]))
 	var data: Dictionary = GameState.sites[id]
 	var list: Array = GameState.stages(id)
 	_work_on(id, data, list, GameState.done(id) if GameState.done(id) < list.size() else 0, not GameState.restored(id))
@@ -421,10 +512,84 @@ func _mend(id: String) -> void:
 	_hud.visible = false
 	say(GameState.sites[id]["name"])
 	await island.restore(id)
+	if GameState.untold(id + " mended"):
+		await tell(_said_by(id, [GameState.story["places"][id]["thanks"]]))
+		island.release_view()
 	if GameState.all_restored():
 		await _ending()
+	else:
+		await island.show_goal()
 	_hud.visible = true
 	island.active = true
+
+
+## A pause to look at what comes next.
+func _look_ahead() -> void:
+	island.active = false
+	_hud.visible = false
+	await island.show_goal()
+	_hud.visible = true
+	island.active = true
+
+
+func _said_by(id: String, words: Array) -> Array:
+	return words.map(func(w: String) -> Dictionary: return {"who": id, "name": GameState.story["places"][id]["name"], "text": w, "look": id + " keeper"})
+
+
+## People tell the story, and the view goes to what they talk about.
+func tell(lines: Array) -> void:
+	island.active = false
+	_hud.visible = false
+	tale = Tale.new()
+	tale.lines = lines
+	tale.turned.connect(func(line: Dictionary) -> void:
+		var look: String = line["look"]
+		if look == "isle":
+			island.view(Vector3(-6, 2, 4), Vector3(34, 42, 86))
+		elif look == "guide":
+			island.face(island.guide)
+		elif look.ends_with(" keeper"):
+			island.face(island.people[look.trim_suffix(" keeper")])
+		else:
+			island.focus(GameState.next_goal() if look == "goal" else look))
+	_ui.add_child(tale)
+	await tale.over
+	tale.queue_free()
+	tale = null
+
+
+func open_map() -> void:
+	_learned(4)
+	map = IslandMap.new()
+	map.island = island
+	map.closed.connect(close_map)
+	map.picked.connect(_go_from_map)
+	map.sea_chart.connect(func() -> void:
+		close_map()
+		go_home())
+	island.active = false
+	_hud.visible = false
+	_ui.add_child(map)
+
+
+func close_map() -> void:
+	map.queue_free()
+	map = null
+	_hud.visible = true
+	island.active = true
+
+
+func _go_from_map(id: String) -> void:
+	if id != "boat" and GameState.sites.has(id) and GameState.locked_by(id) != "":
+		Sfx.nope()
+		return
+	close_map()
+	if id == "boat":
+		island.walk_to(island.site_at["boat"])
+	elif GameState.sites.has(id):
+		island.visit(id)
+	else:
+		island.walk_to(island.items[id])
 
 
 func _ending() -> void:

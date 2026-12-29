@@ -12,7 +12,8 @@ var half: float
 var heights := PackedFloat32Array()
 var wear := PackedByteArray()
 var decks: Array[Dictionary] = []    # {from, to, h, w}: jetty and bridge
-var beds: Dictionary = {}       # raised beds to walk on: id -> {"at", "half", "h"}
+var paving: Array[Vector4] = []      # round stone floors around places: x, z, radius, height
+var beds: Dictionary = {}       # raised beds to walk on: id -> {"at", "half", "h", "things"}
 var solids: Array[Vector3] = []      # x, z, radius
 var _grid := AStarGrid2D.new()
 var _buckets: Dictionary = {}
@@ -46,6 +47,9 @@ func ground(x: float, z: float) -> float:
 ## Height underfoot, counting decks. `feet` keeps someone under a bridge under it.
 func floor_at(p: Vector2, feet: float = 99.0) -> float:
 	var h: float = ground(p.x, p.y)
+	for s in paving:  # solid right down, so it is a wall to someone standing lower
+		if Vector2(p.x - s.x, p.y - s.y).length_squared() < s.z * s.z:
+			h = maxf(h, s.w)
 	for b: Dictionary in beds.values():
 		var off: Vector2 = (p - (b["at"] as Vector2)).abs() - (b["half"] as Vector2)
 		if off.x < 0.0 and off.y < 0.0 and feet > b["h"] - 0.7:
@@ -80,6 +84,11 @@ func add_solid(x: float, z: float, r: float) -> void:
 
 ## Slides a point out of anything solid.
 func push_out(p: Vector2, r: float) -> Vector2:
+	for b: Dictionary in beds.values():  # cisterns and rocks on a bed
+		if p.distance_squared_to(b["at"]) < 36.0:
+			for q: Vector2 in b["things"]:
+				if p.distance_to(q) < 0.45 + r:
+					p = q + (q.direction_to(p) if p != q else Vector2.RIGHT) * (0.45 + r)
 	for i: int in _buckets.get(Vector2i((p / 6.0).floor()), []):
 		var s: Vector3 = solids[i]
 		var d: Vector2 = p - Vector2(s.x, s.y)
@@ -123,6 +132,16 @@ func build_routes() -> void:
 			for o: Vector2i in [Vector2i.ZERO, Vector2i(1, 0), Vector2i(0, 1)]:
 				if on_deck(Vector2(c + o) - Vector2(half, half)):
 					_grid.set_point_solid(c + o, false)
+	for s in paving:  # the floor itself is open; where the land lies well below its rim there is no way up
+		for z in range(int(floor(s.y - s.z - 2.0 + half)), int(ceil(s.y + s.z + 2.0 + half)) + 1):
+			for x in range(int(floor(s.x - s.z - 2.0 + half)), int(ceil(s.x + s.z + 2.0 + half)) + 1):
+				if not _grid.is_in_boundsv(Vector2i(x, z)):
+					continue
+				var far: float = Vector2(x - half - s.x, z - half - s.y).length()
+				if far < s.z:
+					_grid.set_point_solid(Vector2i(x, z), false)
+				elif far < s.z + 1.5 and heights[z * n + x] < s.w - 0.5:
+					_grid.set_point_solid(Vector2i(x, z))
 	for s in solids:
 		var r: float = s.z + 0.35
 		for z in range(int(floor(s.y - r + half)), int(ceil(s.y + r + half)) + 1):

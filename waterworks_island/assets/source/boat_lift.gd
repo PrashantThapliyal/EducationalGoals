@@ -10,7 +10,7 @@ func names() -> Array[String]:
 func build() -> void:
 	var w := Color("9b6440")
 	if variant == 1:
-		k.box(Vector3(1.5, -0.24, 0), Vector3(3.0, 0.24, 2.6), w.lightened(0.22))
+		k.planks(Vector3(1.5, -0.24, 0), Vector3(3.0, 0.24, 2.6), 7, w.lightened(0.18))
 		for x: float in [1.9, 2.7]:
 			k.box(Vector3(x, -9.0, 0.9), Vector3(0.24, 8.8, 0.24), w.darkened(0.1))
 			k.box(Vector3(x, -9.0, -0.9), Vector3(0.24, 8.8, 0.24), w.darkened(0.1))
@@ -23,9 +23,12 @@ func build() -> void:
 			k.lathe(Vector3(0, 0.16 + y, 0), [Vector2(0.66, -0.04), Vector2(0.78, -0.04), Vector2(0.78, 0.04), Vector2(0.66, 0.04)], Pal.BRASS, 16, Color(0, 0, 0, -1), false)
 		return
 	k.box(Vector3(0, -1.0, 0), Vector3(5.4, 1.2, 5.0), Pal.STONE_MID)
+	for i in 5:
+		rune(i, Transform3D(Basis.IDENTITY, Vector3(-1.8 + i * 0.9, -0.14, 2.5)), 0.42)
 	for x: float in [-1.0, 1.0]:
 		for z: float in [-1.0, 1.0]:
-			k.box(Vector3(x * 1.9, 0, z * 1.7), Vector3(0.36, 10.4, 0.36), w)
+			k.box(Vector3(x * 1.9, 0, z * 1.7), Vector3(0.42, 10.4, 0.42), w)
+			k.box(Vector3(x * 1.9, 0, z * 1.7), Vector3(0.6, 0.5, 0.6), Pal.STONE, 0.9)
 		for i in 4:
 			k.at = Transform3D(Basis(Vector3.RIGHT, 0.9), Vector3(x * 1.9, 0.5 + i * 2.4, -1.7))
 			k.box(Vector3.ZERO, Vector3(0.14, 4.2, 0.14), w.darkened(0.12))
@@ -42,7 +45,7 @@ func build() -> void:
 	var turning: MeshInstance3D = wheel("spin", Vector3(-2.6, 2.4, 0.6), 1.3, Pal.BRASS, true)
 	turning.rotation.y = PI * 0.5
 	var p := MeshKit.new()
-	p.box(Vector3(0, -0.22, 0), Vector3(3.2, 0.22, 3.0), w.lightened(0.2))
+	p.planks(Vector3(0, -0.22, 0), Vector3(3.2, 0.22, 3.0), 7, w.lightened(0.16))
 	for x: float in [-1.0, 1.0]:
 		p.tube([Vector3(x * 1.5, 0, -1.3), Vector3(x * 1.5, 1.0, -1.3)], [0.05, 0.05], w, Color(0, 0, 0, -1), 5)
 	p.tube([Vector3(-1.5, 1.0, -1.3), Vector3(1.5, 1.0, -1.3)], [0.05, 0.05], w, Color(0, 0, 0, -1), 5)

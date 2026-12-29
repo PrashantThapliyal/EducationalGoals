@@ -31,6 +31,14 @@ static func draw(m: MeshPaint, kind: String, c: Vector2, s: float, col: Color = 
 				var y: float = -0.22 + i * 0.22
 				m.line(c + Vector2(-0.7, y - 0.04) * s, c + Vector2(-0.14, y + 0.08) * s, s * 0.08, Pal.PAPER)
 				m.line(c + Vector2(0.14, y + 0.08) * s, c + Vector2(0.7, y - 0.04) * s, s * 0.08, Pal.PAPER)
+		"map":
+			for i in 3:
+				var x: float = -0.85 + i * 0.57
+				var a: float = 0.18 if i % 2 else 0.0
+				var b: float = 0.0 if i % 2 else 0.18
+				m.quad(c + Vector2(x, -0.62 + a) * s, c + Vector2(x + 0.52, -0.62 + b) * s, c + Vector2(x + 0.52, 0.5 + b) * s, c + Vector2(x, 0.5 + a) * s, col, col)
+			m.line(c + Vector2(-0.6, 0.3) * s, c + Vector2(0.1, 0.05) * s, s * 0.12, Pal.PAPER)
+			m.ellipse(c + Vector2(0.45, -0.2) * s, Vector2(0.2, 0.2) * s, Color("ff8a5c"))
 		"lock":
 			m.arc(c + Vector2(0, -0.25) * s, s * 0.36, PI, TAU, s * 0.2, col, 12)
 			m.rounded(Rect2(c + Vector2(-0.58, -0.22) * s, Vector2(1.16, 0.95) * s), s * 0.18, col)

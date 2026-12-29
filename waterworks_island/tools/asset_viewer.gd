@@ -29,15 +29,15 @@ func _ready() -> void:
 	var sun := DirectionalLight3D.new()
 	sun.rotation = Vector3(-0.82, 0.75, 0)
 	sun.shadow_enabled = true
-	sun.light_color = Color("fff1d6")
-	sun.light_energy = 0.62
+	sun.light_color = Color("ffeac6")
+	sun.light_energy = 0.54
 	add_child(sun)
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color("9cc7c4")
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("a9b9dc")
-	env.ambient_light_energy = 0.47
+	env.ambient_light_color = Color("7f9df0")
+	env.ambient_light_energy = 0.62
 	var world := WorldEnvironment.new()
 	world.environment = env
 	add_child(world)

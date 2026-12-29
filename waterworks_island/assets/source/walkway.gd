@@ -14,7 +14,7 @@ func build() -> void:
 	var rope: bool = d["h"] > 3.0
 	for i in steps:
 		var z: float = length * (i + 0.5) / steps
-		k.box(Vector3(0.03 * sin(i * 2.7), -0.14, z), Vector3(d["w"] * 2.0, 0.13, length / steps * 0.88), wood.lightened(0.08 * sin(i * 1.7)))
+		k.box(Vector3(0.03 * sin(i * 2.7), -0.14, z), Vector3(d["w"] * 2.0, 0.13, length / steps * 0.9), wood.lightened(0.10 * sin(i * 1.7)) if sin(i * 1.7) > 0.0 else wood.darkened(-0.16 * sin(i * 1.7)))
 	for x: float in [-1.0, 1.0]:
 		var side: float = x * (d["w"] - 0.08)
 		k.box(Vector3(side * 0.7, -0.34, length * 0.5), Vector3(0.2, 0.2, length), wood.darkened(0.25))

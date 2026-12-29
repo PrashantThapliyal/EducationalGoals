@@ -1,432 +1,432 @@
 {
  "agave": {
-  "parts": 1,
+  "parts": 1.0,
   "source": "shrubs.gd",
-  "triangles": 45
+  "triangles": 45.0
  },
  "bath_house": {
-  "parts": 8,
+  "parts": 8.0,
   "source": "bath_house.gd",
-  "triangles": 1632
+  "triangles": 4984.0
  },
  "bench": {
-  "parts": 1,
+  "parts": 1.0,
   "source": "wonders.gd",
-  "triangles": 72
+  "triangles": 288.0
  },
  "boat": {
   "parts": 2,
   "source": "boat.gd",
-  "triangles": 704
+  "triangles": 720
  },
  "boat_lift": {
-  "parts": 3,
+  "parts": 3.0,
   "source": "boat_lift.gd",
-  "triangles": 1114
+  "triangles": 5004.0
  },
  "bridge": {
-  "parts": 1,
+  "parts": 1.0,
   "source": "walkway.gd",
-  "triangles": 1104
+  "triangles": 2656.0
  },
  "bunting": {
-  "parts": 1,
+  "parts": 1.0,
   "source": "wonders.gd",
-  "triangles": 108
+  "triangles": 108.0
  },
  "bush_0": {
-  "parts": 1,
+  "parts": 1.0,
   "source": "bush.gd",
-  "triangles": 848
+  "triangles": 1084.0
  },
  "bush_1": {
-  "parts": 1,
+  "parts": 1.0,
   "source": "bush.gd",
-  "triangles": 848
+  "triangles": 1096.0
  },
  "butterfly_0": {
-  "parts": 3,
+  "parts": 3.0,
   "source": "butterfly.gd",
-  "triangles": 48
+  "triangles": 48.0
  },
  "butterfly_1": {
-  "parts": 3,
+  "parts": 3.0,
   "source": "butterfly.gd",
-  "triangles": 48
+  "triangles": 48.0
  },
  "butterfly_2": {
-  "parts": 3,
+  "parts": 3.0,
   "source": "butterfly.gd",
-  "triangles": 48
+  "triangles": 48.0
  },
  "cargo_boat": {
   "parts": 1,
   "source": "boat.gd",
-  "triangles": 516
+  "triangles": 532
  },
  "carved_stone": {
-  "parts": 1,
+  "parts": 1.0,
   "source": "carved_stone.gd",
-  "triangles": 248
+  "triangles": 844.0
  },
  "chart_bridge": {
-  "parts": 1,
+  "parts": 1.0,
   "source": "chart_island.gd",
-  "triangles": 1504
+  "triangles": 1504.0
  },
  "chart_dice": {
-  "parts": 1,
+  "parts": 1.0,
   "source": "chart_island.gd",
-  "triangles": 1994
+  "triangles": 2058.0
  },
  "chart_field": {
-  "parts": 1,
+  "parts": 1.0,
   "source": "chart_island.gd",
-  "triangles": 1356
+  "triangles": 1516.0
  },
  "chart_fountain": {
-  "parts": 1,
+  "parts": 1.0,
   "source": "chart_island.gd",
-  "triangles": 2126
+  "triangles": 3090.0
  },
  "chart_house": {
-  "parts": 1,
+  "parts": 1.0,
   "source": "chart_island.gd",
-  "triangles": 1550
+  "triangles": 2620.0
  },
  "chart_obelisk": {
-  "parts": 1,
+  "parts": 1.0,
   "source": "chart_island.gd",
-  "triangles": 1214
+  "triangles": 1446.0
  },
  "chart_peak": {
-  "parts": 1,
+  "parts": 1.0,
   "source": "chart_island.gd",
-  "triangles": 1184
+  "triangles": 1184.0
  },
  "chart_scales": {
-  "parts": 1,
+  "parts": 1.0,
   "source": "chart_island.gd",
-  "triangles": 1326
+  "triangles": 1358.0
  },
  "chart_tower": {
-  "parts": 1,
+  "parts": 1.0,
   "source": "chart_island.gd",
-  "triangles": 1864
+  "triangles": 1864.0
  },
  "chimes": {
-  "parts": 7,
+  "parts": 7.0,
   "source": "wonders.gd",
-  "triangles": 168
+  "triangles": 312.0
  },
  "cistern": {
-  "parts": 1,
+  "parts": 1.0,
   "source": "cistern.gd",
-  "triangles": 288
+  "triangles": 320.0
  },
  "crab": {
-  "parts": 1,
+  "parts": 1.0,
   "source": "wonders.gd",
-  "triangles": 440
+  "triangles": 440.0
  },
  "cypress": {
-  "parts": 1,
+  "parts": 1.0,
   "source": "conifer.gd",
-  "triangles": 106
+  "triangles": 512.0
  },
  "footprint_ring": {
-  "parts": 1,
+  "parts": 1.0,
   "source": "footprint_ring.gd",
-  "triangles": 96
+  "triangles": 96.0
  },
  "frog": {
-  "parts": 1,
+  "parts": 1.0,
   "source": "wonders.gd",
-  "triangles": 300
+  "triangles": 300.0
  },
  "fruit_tree": {
-  "parts": 1,
+  "parts": 1.0,
   "source": "fruit_tree.gd",
-  "triangles": 696
+  "triangles": 916.0
  },
  "gear": {
-  "parts": 1,
+  "parts": 1.0,
   "source": "gear.gd",
-  "triangles": 280
+  "triangles": 600.0
  },
  "glint": {
-  "parts": 1,
+  "parts": 1.0,
   "source": "wonders.gd",
-  "triangles": 8
+  "triangles": 8.0
  },
  "grass": {
-  "parts": 1,
+  "parts": 1.0,
   "source": "grass.gd",
-  "triangles": 4
+  "triangles": 15.0
  },
  "house_0": {
-  "parts": 1,
+  "parts": 1.0,
   "source": "house.gd",
-  "triangles": 1006
+  "triangles": 4532.0
  },
  "house_1": {
-  "parts": 1,
+  "parts": 1.0,
   "source": "house.gd",
-  "triangles": 980
+  "triangles": 4644.0
  },
  "house_2": {
-  "parts": 1,
+  "parts": 1.0,
   "source": "house.gd",
-  "triangles": 1006
+  "triangles": 4686.0
  },
  "house_3": {
-  "parts": 1,
+  "parts": 1.0,
   "source": "house.gd",
-  "triangles": 980
+  "triangles": 4490.0
  },
  "house_4": {
-  "parts": 1,
+  "parts": 1.0,
   "source": "house.gd",
-  "triangles": 1006
+  "triangles": 4686.0
  },
  "house_5": {
-  "parts": 1,
+  "parts": 1.0,
   "source": "house.gd",
-  "triangles": 980
+  "triangles": 4644.0
  },
  "jetty": {
-  "parts": 1,
+  "parts": 1.0,
   "source": "walkway.gd",
-  "triangles": 676
+  "triangles": 2596.0
  },
  "ladle": {
-  "parts": 1,
+  "parts": 1.0,
   "source": "ladle.gd",
-  "triangles": 144
+  "triangles": 144.0
  },
  "lantern_post": {
-  "parts": 1,
+  "parts": 1.0,
   "source": "wonders.gd",
-  "triangles": 44
+  "triangles": 148.0
  },
  "lavender": {
-  "parts": 1,
+  "parts": 1.0,
   "source": "shrubs.gd",
-  "triangles": 678
+  "triangles": 678.0
  },
  "ledge": {
-  "parts": 1,
+  "parts": 1.0,
   "source": "boat_lift.gd",
-  "triangles": 72
+  "triangles": 736.0
  },
  "lens": {
-  "parts": 1,
+  "parts": 1.0,
   "source": "boat_lift.gd",
-  "triangles": 324
+  "triangles": 376.0
  },
  "level_ring": {
-  "parts": 1,
+  "parts": 1.0,
   "source": "cistern.gd",
-  "triangles": 176
+  "triangles": 176.0
  },
  "lighthouse": {
-  "parts": 2,
+  "parts": 2.0,
   "source": "lighthouse.gd",
-  "triangles": 1112
+  "triangles": 3284.0
  },
  "market_stall": {
-  "parts": 1,
+  "parts": 1.0,
   "source": "wonders.gd",
-  "triangles": 1052
+  "triangles": 1552.0
  },
  "mist": {
-  "parts": 1,
+  "parts": 1.0,
   "source": "cloud.gd",
-  "triangles": 2310
+  "triangles": 2310.0
  },
  "note_stone": {
-  "parts": 1,
+  "parts": 1.0,
   "source": "wonders.gd",
-  "triangles": 110
+  "triangles": 110.0
  },
  "oranges": {
-  "parts": 1,
+  "parts": 1.0,
   "source": "oranges.gd",
-  "triangles": 770
+  "triangles": 770.0
  },
  "orchard_well": {
-  "parts": 2,
+  "parts": 2.0,
   "source": "orchard_well.gd",
-  "triangles": 1648
+  "triangles": 3524.0
  },
  "palm_0": {
-  "parts": 1,
+  "parts": 1.0,
   "source": "palm.gd",
-  "triangles": 502
+  "triangles": 502.0
  },
  "palm_1": {
-  "parts": 1,
+  "parts": 1.0,
   "source": "palm.gd",
-  "triangles": 502
+  "triangles": 502.0
  },
  "person_baker": {
-  "parts": 19,
+  "parts": 19.0,
   "source": "person.gd",
-  "triangles": 5900
+  "triangles": 9148.0
  },
  "person_bath": {
-  "parts": 19,
+  "parts": 19.0,
   "source": "person.gd",
-  "triangles": 5564
+  "triangles": 8812.0
  },
  "person_boy": {
-  "parts": 19,
+  "parts": 19.0,
   "source": "person.gd",
-  "triangles": 5564
+  "triangles": 8812.0
  },
  "person_girl": {
-  "parts": 19,
+  "parts": 19.0,
   "source": "person.gd",
-  "triangles": 5896
+  "triangles": 9144.0
  },
  "person_guide": {
-  "parts": 19,
+  "parts": 19.0,
   "source": "person.gd",
-  "triangles": 5776
+  "triangles": 9024.0
  },
  "person_lift": {
-  "parts": 19,
+  "parts": 19.0,
   "source": "person.gd",
-  "triangles": 5900
+  "triangles": 9148.0
  },
  "person_lighthouse": {
-  "parts": 19,
+  "parts": 20.0,
   "source": "person.gd",
-  "triangles": 5896
+  "triangles": 9728.0
  },
  "person_orchard": {
-  "parts": 19,
+  "parts": 19.0,
   "source": "person.gd",
-  "triangles": 5896
+  "triangles": 9144.0
  },
  "person_player": {
-  "parts": 37,
+  "parts": 28.0,
   "source": "person.gd",
-  "triangles": 7892
+  "triangles": 12176.0
  },
  "person_sailor": {
-  "parts": 19,
+  "parts": 20.0,
   "source": "person.gd",
-  "triangles": 5876
+  "triangles": 9708.0
  },
  "person_spring": {
-  "parts": 19,
+  "parts": 20.0,
   "source": "person.gd",
-  "triangles": 5876
+  "triangles": 9708.0
  },
  "person_terraces": {
-  "parts": 19,
+  "parts": 19.0,
   "source": "person.gd",
-  "triangles": 5776
+  "triangles": 9024.0
  },
  "pine_0": {
-  "parts": 1,
+  "parts": 1.0,
   "source": "conifer.gd",
-  "triangles": 232
+  "triangles": 496.0
  },
  "pine_1": {
-  "parts": 1,
+  "parts": 1.0,
   "source": "conifer.gd",
-  "triangles": 232
+  "triangles": 496.0
  },
  "rock_0": {
-  "parts": 1,
+  "parts": 1.0,
   "source": "rock.gd",
-  "triangles": 70
+  "triangles": 132.0
  },
  "rock_1": {
-  "parts": 1,
+  "parts": 1.0,
   "source": "rock.gd",
-  "triangles": 140
+  "triangles": 264.0
  },
  "rock_2": {
-  "parts": 1,
+  "parts": 1.0,
   "source": "rock.gd",
-  "triangles": 210
+  "triangles": 396.0
  },
  "seagull": {
-  "parts": 3,
+  "parts": 3.0,
   "source": "seagull.gd",
-  "triangles": 88
+  "triangles": 88.0
  },
  "shell": {
-  "parts": 1,
+  "parts": 1.0,
   "source": "shell.gd",
-  "triangles": 104
+  "triangles": 104.0
  },
  "spout": {
-  "parts": 3,
+  "parts": 3.0,
   "source": "cistern.gd",
-  "triangles": 222
+  "triangles": 538.0
  },
  "spring": {
-  "parts": 3,
+  "parts": 3.0,
   "source": "spring.gd",
-  "triangles": 672
+  "triangles": 2764.0
  },
  "terraces": {
-  "parts": 11,
+  "parts": 11.0,
   "source": "terraces.gd",
-  "triangles": 12044
+  "triangles": 13164.0
  },
  "tree_0": {
-  "parts": 1,
+  "parts": 1.0,
   "source": "tree.gd",
-  "triangles": 728
+  "triangles": 1068.0
  },
  "tree_1": {
-  "parts": 1,
+  "parts": 1.0,
   "source": "tree.gd",
-  "triangles": 728
+  "triangles": 1068.0
  },
  "tree_2": {
-  "parts": 1,
+  "parts": 1.0,
   "source": "tree.gd",
-  "triangles": 728
+  "triangles": 1068.0
  },
  "trowel": {
-  "parts": 1,
+  "parts": 1.0,
   "source": "trowel.gd",
-  "triangles": 64
+  "triangles": 64.0
  },
  "tub": {
-  "parts": 2,
+  "parts": 2.0,
   "source": "urn.gd",
-  "triangles": 456
+  "triangles": 840.0
  },
  "urn_cold": {
-  "parts": 1,
+  "parts": 1.0,
   "source": "urn.gd",
-  "triangles": 460
+  "triangles": 460.0
  },
  "urn_hot": {
-  "parts": 1,
+  "parts": 1.0,
   "source": "urn.gd",
-  "triangles": 460
+  "triangles": 460.0
  },
  "water_drop": {
-  "parts": 1,
+  "parts": 1.0,
   "source": "water_drop.gd",
-  "triangles": 48
+  "triangles": 48.0
  },
  "water_garden": {
-  "parts": 7,
+  "parts": 7.0,
   "source": "water_garden.gd",
-  "triangles": 7120
+  "triangles": 9260.0
  },
  "wildflower": {
-  "parts": 1,
+  "parts": 1.0,
   "source": "wildflower.gd",
-  "triangles": 224
+  "triangles": 224.0
  }
 }

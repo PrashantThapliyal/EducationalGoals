@@ -13,16 +13,21 @@ var items: Array = []
 var carvings: Array = []         # indexes of carved stones found
 var garden: Dictionary = {}
 var started := false
+var told: Array = []             # parts of the story already heard
+var lesson: int = 0              # how far the first steps have been learned
+var story: Dictionary = {}
 var sites: Dictionary = {}
 var island: Dictionary = {}
 var islands: Array = []
 var carved: Array = []
 var persist := true
+var path: String = SAVE_PATH     # tests save elsewhere
 
 
 func _ready() -> void:
 	island = read_json("res://data/island.json")
 	islands = read_json("res://data/islands.json")["islands"]
+	story = read_json("res://data/story.json")
 	var data: Dictionary = read_json("res://data/sites.json")
 	carved = data["carvings"]
 	for s: Dictionary in data["sites"]:
@@ -116,6 +121,26 @@ func locked_by(id: String) -> String:
 	return "item" if need != "" and not items.has(need) else ""
 
 
+## The same in a few words, for the player.
+func why_locked(id: String) -> String:
+	match locked_by(id):
+		"item": return "Find the %s first" % sites[id]["item"]
+		"site":
+			for s: String in sites[id]["after"]:
+				if not restored(s):
+					return "Mend %s first" % (sites[s]["name"] as String).replace("The ", "the ")
+	return ""
+
+
+## True the first time it is asked about a part of the story during the first playthrough.
+func untold(what: String) -> bool:
+	if run != "story" or told.has(what):
+		return false
+	told.append(what)
+	save()
+	return true
+
+
 func finish_stage(id: String, stage: int) -> void:
 	var r: Dictionary = runs.get_or_add(run, {})
 	r[id] = maxi(done(id), stage + 1)
@@ -165,6 +190,8 @@ func reset() -> void:
 	carvings = []
 	garden = {}
 	started = false
+	told = []
+	lesson = 0
 	save()
 
 
@@ -172,18 +199,20 @@ func save() -> void:
 	changed.emit()
 	if not persist:
 		return
-	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	var f := FileAccess.open(path, FileAccess.WRITE)
 	if f:
-		f.store_string(JSON.stringify({"run": run, "runs": runs, "items": items, "carvings": carvings, "garden": garden, "started": started}))
+		f.store_string(JSON.stringify({"run": run, "runs": runs, "items": items, "carvings": carvings, "garden": garden, "started": started, "told": told, "lesson": lesson}))
 
 
 func _load() -> void:
-	if not FileAccess.file_exists(SAVE_PATH):
+	if not FileAccess.file_exists(path):
 		return
-	var d: Dictionary = read_json(SAVE_PATH)
+	var d: Dictionary = read_json(path)
 	run = d.get("run", "story")
 	runs = d.get("runs", {})
 	items = d.get("items", [])
 	carvings = (d.get("carvings", []) as Array).map(func(i: float) -> int: return int(i))
 	garden = d.get("garden", {})
 	started = d.get("started", false)
+	told = d.get("told", [])
+	lesson = int(d.get("lesson", 0))

@@ -30,7 +30,8 @@ func build() -> void:
 							crop.blob(o + Vector3(cos(b * 2.1) * 0.13, 0.3 + b * 0.1, sin(b * 2.1) * 0.13), Vector3(0.085, 0.085, 0.085), Color("ea5b45"), Color("b7352f"), 0.0, 0, 6, 4)
 			part(crop, "grow%d%d" % [i, row], Vector3(-0.6, y + 0.1, z - 0.65 + row * 0.68))
 	k.move(4.7, 0, -2.2)
-	k.box(Vector3.ZERO, Vector3(1.4, 2.0, 1.4), Pal.STONE)
+	k.box(Vector3.ZERO, Vector3(1.5, 2.0, 1.5), Pal.STONE, 0.94)
+	rune(3, Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(0.735, 1.0, 0)), 0.8)
 	k.box(Vector3(0, 2.0, 0), Vector3(1.7, 0.25, 1.7), Pal.STONE.lightened(0.05))
 	k.at = Transform3D.IDENTITY
 	wheel("spin", Vector3(4.7, 1.5, -1.3), 1.15, Color("9b6440"))

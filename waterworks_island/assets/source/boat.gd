@@ -34,7 +34,7 @@ func build() -> void:
 	for j in 6:
 		k.face(rows[0][j], rows[0][j + 1], Vector3(0, 0.2, -1.9), Vector3(0, 0.2, -1.9), c.darkened(0.1))
 	for z: float in [-0.95, 0.75]:
-		k.box(Vector3(0, 0.3, z), Vector3(1.45, 0.08, 0.36), Color("c99762"))
+		k.box(Vector3(0, 0.3, z), Vector3(1.2, 0.08, 0.36), Color("c99762"))
 	if mast:
 		k.tube([Vector3(0, -0.1, 0.55), Vector3(0, 3.9, 0.45)], [0.075, 0.05], Color("8a5836"))
 		k.tube([Vector3(0, 0.55, -1.85), Vector3(0, 0.75, -1.1)], [0.035, 0.03], Color("6b4030"))

@@ -7,9 +7,10 @@ func names() -> Array[String]:
 
 
 func build() -> void:
-	k.lathe(Vector3.ZERO, [Vector2(6.4, -0.6), Vector2(6.4, 0.08), Vector2(5.4, 0.1), Vector2(0, 0.1)], Color("d9c19a"), 32, Color(0, 0, 0, -1), false)
+	k.lathe(Vector3.ZERO, [Vector2(6.4, -2.4), Vector2(6.4, 0.08), Vector2(5.4, 0.1), Vector2(0, 0.1)], Color("c2a780"), 32, Color(0, 0, 0, -1), false)
 	ring(Vector3(0, 0.1, 0), 2.0, 0.4, 0.5, Pal.STONE)
 	pool(Vector3(0, 0.45, 0), 2.02)
+	rune_ring(Vector3(0, 0.35, 0), 2.41, 16, 0.3)
 	k.lathe(Vector3.ZERO, [Vector2(0.5, 0), Vector2(0.3, 0.4), Vector2(0.24, 1.2), Vector2(0.85, 1.55), Vector2(0.7, 1.5)], Pal.STONE.lightened(0.06), 14)
 	mark("fountain", Vector3(0, 0.1, 0))
 	for i in 4:

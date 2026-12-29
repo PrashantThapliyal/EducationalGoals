@@ -14,9 +14,21 @@ func build() -> void:
 	var trim := Color("7a4a32")
 	k.box(Vector3(0, -1.2, 0), Vector3(w + 0.3, 1.45, 3.9), Pal.STONE_MID)
 	k.box(Vector3(0, 0.25, 0), Vector3(w, 2.5, 3.6), wall)
+	for x: float in [-1.0, 1.0]:  # rough corner stones under timber posts
+		for z: float in [-1.0, 1.0]:
+			for i in 3:
+				k.box(Vector3(x * (w * 0.5 - 0.1), 0.2 + i * 0.36, z * 1.7), Vector3(0.5 - 0.14 * (i % 2), 0.36, 0.36 + 0.14 * (i % 2)), Pal.STONE_MID.lightened(0.10 + 0.05 * sin(i * 2.0 + x)))
+			k.box(Vector3(x * (w * 0.5 - 0.02), 1.28, z * 1.78), Vector3(0.2, 1.47, 0.2), trim)
+	for z: float in [-1.0, 1.0]:
+		k.box(Vector3(0, 2.5, z * 1.8), Vector3(w + 0.5, 0.24, 0.24), trim.lightened(0.05))
+		for x: float in [-0.4, 0.0, 0.4]:  # beam ends below the eaves
+			k.box(Vector3(x * w, 2.62, z * 2.02), Vector3(0.18, 0.18, 0.4), trim.darkened(0.1))
 	k.gable(Vector3(0, 2.7, 0), Vector3(w + 0.7, 1.7, 4.6), roof, wall)
-	k.box(Vector3(0.5, 0.25, 1.78), Vector3(1.0, 1.85, 0.12), trim)
-	k.box(Vector3(0.5, 2.1, 1.82), Vector3(1.3, 0.16, 0.2), trim.lightened(0.1))
+	k.planks(Vector3(0.5, 0.25, 1.79), Vector3(1.0, 1.85, 0.14), 4, trim.lightened(0.06))
+	for y: float in [0.6, 1.6]:
+		k.box(Vector3(0.42, y, 1.87), Vector3(0.75, 0.08, 0.04), Pal.INK.lightened(0.2))
+	k.blob(Vector3(0.86, 1.15, 1.89), Vector3.ONE * 0.05, Pal.BRASS)
+	k.box(Vector3(0.5, 2.1, 1.82), Vector3(1.4, 0.22, 0.26), trim.lightened(0.1))
 	k.box(Vector3(0.5, 0.05, 2.25), Vector3(1.5, 0.2, 0.8), Pal.STONE)
 	for o: Array in [[Vector3(-1.2, 1.15, 1.8), 0.0], [Vector3(w * 0.5, 1.15, 0.6), PI * 0.5], [Vector3(-w * 0.5, 1.15, -0.4), -PI * 0.5]]:
 		k.at = Transform3D(Basis(Vector3.UP, o[1]), o[0])

@@ -4,6 +4,7 @@ extends Node3D
 
 var speed: float = 0.0
 var swell: float = 1.0
+var sea: ShaderMaterial          # the water it floats on
 var _t: float = 0.0
 var _sail: Node3D
 var _body := Node3D.new()
@@ -23,6 +24,10 @@ func seat() -> Vector3:
 
 func _process(delta: float) -> void:
 	_t += delta
-	_body.position.y = (sin(_t * 1.1) * 0.07 + sin(_t * 1.9) * 0.03) * swell
+	var p: Vector3 = global_position  # the same swell as in ocean.gdshader
+	_body.position.y = (sin(p.x * 0.23 + _t * 0.9) * 0.10 + sin(p.z * 0.31 - _t * 0.7 + p.x * 0.12) * 0.09 + sin(_t * 1.9) * 0.02) * swell / scale.y
 	_body.rotation = Vector3(sin(_t * 0.9) * 0.035 - speed * 0.006, 0, sin(_t * 1.25) * 0.05 + minf(speed, 5.0) * 0.012) * swell
 	_sail.rotation.y = lerpf(0.28, 0.42, clampf(speed / 4.0, 0.0, 1.0)) + sin(_t * 1.6) * 0.03
+	if sea:
+		sea.set_shader_parameter("clock", _t)
+		sea.set_shader_parameter("boat", Projection(_body.global_transform.affine_inverse()))

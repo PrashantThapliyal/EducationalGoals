@@ -8,6 +8,10 @@ func names() -> Array[String]:
 
 func build() -> void:
 	k.lathe(Vector3.ZERO, [Vector2(4.2, -1.0), Vector2(3.9, 0.3), Vector2(3.6, 0.35), Vector2(0, 0.35)], Pal.STONE_MID, 20, Color(0, 0, 0, -1), false)
+	for i in 9:
+		var a: float = TAU * (i + 0.5) / 9.0
+		k.boulder(Vector3(cos(a) * 3.9, 0.0, sin(a) * 3.9), Vector3(0.75, 0.6, 0.6), Pal.STONE_MID.darkened(0.05), i)
+	rune_ring(Vector3(0, 1.1, 0), 2.27, 10, 0.5)
 	var r: float = 2.3
 	for i in 6:
 		var r2: float = r - 0.17

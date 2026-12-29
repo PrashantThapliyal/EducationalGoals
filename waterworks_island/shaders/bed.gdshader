@@ -26,6 +26,7 @@ void fragment() {
 	c = mix(c, mix(vec3(0.42, 0.27, 0.22), vec3(0.31, 0.19, 0.18), fine), smoothstep(0.12, 0.5, COLOR.r + (fine - 0.5) * 0.15));
 	c = mix(c, vec3(0.80, 0.72, 0.60) * (0.84 + 0.24 * noise(vec2(UV.x * 3.0 + UV.y * 3.0, VERTEX.y))), step(0.5, COLOR.g));
 	ALBEDO = c;
+	HEMISPHERE
 	ROUGHNESS = 1.0;
 }
 #include "light3d.gdshaderinc"

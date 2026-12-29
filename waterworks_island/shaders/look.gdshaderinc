@@ -1,5 +1,8 @@
 // Shared by every solid thing on the island: how water greens the land, and soft painted light.
 
+// Light from the whole sky: cool from above (the environment's ambient colour), a little warm bounce from the ground below.
+#define HEMISPHERE { float up_ = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y * 0.5 + 0.5; AO = mix(0.55, 1.0, up_); EMISSION += ALBEDO * vec3(0.16, 0.09, 0.05) * (1.0 - up_); }
+
 uniform vec3 wells[8];  // x, z, radius reached by the water of each mended place
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 45758.5); }
