@@ -179,16 +179,17 @@ def read_puzzles() -> None:
     views = {"channel": "channel_puzzle", "garden": "channel_puzzle", "mix": "mix_puzzle", "lift": "lift_puzzle"}
     data = node(nid(path), "sites.json", path, kind="document")
     for site in sites:
-        line = next(i for i, t in enumerate(lines) if f'"id": "{site["id"]}"' in t)
+        line = next(i for i, t in enumerate(lines) if f'"id":"{site["id"]}"' in t.replace(" ", ""))
         place = node(nid("place", site["id"]), site["name"], path, line, "concept")
         edge(data, place, "contains", path, line)
         view = nid(f"{GAME}/scripts/puzzles/{views[site['kind']]}.gd")
         edge(place, view, "implemented_by", path, line)
         for need in site.get("after", []):
             edge(place, nid("place", need), "requires", path, line)
-        for i, stage in enumerate(site.get("stages", []), 1):
-            s = node(nid("stage", site["id"], str(i)), f"{site['name']} {i}: {stage['teaches']}", path, line, "concept")
-            edge(place, s, "contains", path, line)
+        for run, stages in site.get("runs", {}).items():
+            for i, stage in enumerate(stages, 1):
+                s = node(nid("stage", site["id"], run, str(i)), f"{site['name']} {run} {i}: {stage['teaches']}", path, line, "concept")
+                edge(place, s, "contains", path, line)
 
 
 def main() -> None:

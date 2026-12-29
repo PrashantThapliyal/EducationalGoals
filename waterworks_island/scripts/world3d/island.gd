@@ -57,6 +57,9 @@ var _birds: Array[Node3D] = []
 var _flutter: Array[Node3D] = []
 var _sun := DirectionalLight3D.new()
 var _env := Environment.new()
+## Without shadows the renderer blends sunlight differently and it comes out dimmer.
+const PLAIN_SUN := 2.0
+
 var _sea: MeshInstance3D
 var _grass: MultiMeshInstance3D
 var _t: float = 0.0
@@ -358,7 +361,7 @@ func refresh() -> void:
 func _set_dusk(k: float) -> void:
 	dusk = k
 	_sun.light_color = Color("fff1d6").lerp(Color("e58a7a"), k)
-	_sun.light_energy = lerpf(0.62, 0.32, k)
+	_sun.light_energy = lerpf(0.62, 0.32, k) * (PLAIN_SUN if _plain else 1.0)
 	_env.ambient_light_color = Color("a9b9dc").lerp(Color("6a62a8"), k)
 	_env.ambient_light_energy = lerpf(0.47, 0.5, k)
 	_env.fog_light_color = Color("b4d9da").lerp(Color("8a5a84"), k)
@@ -590,6 +593,7 @@ func _ease_load(delta: float) -> void:
 	if _slow > 4.0 and _t > 8.0:
 		_plain = true
 		_sun.shadow_enabled = false
+		dusk = dusk
 		_grass.multimesh.visible_instance_count = _grass.multimesh.instance_count / 2
 		get_viewport().scaling_3d_scale = 0.75
 
