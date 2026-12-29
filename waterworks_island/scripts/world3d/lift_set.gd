@@ -55,7 +55,8 @@ func begin(on: bool) -> void:
 
 func raise(h: float) -> void:
 	var p: Vector3 = base + Vector3(0, h * unit, 0)
-	car.global_position = global_position + p
+	if is_inside_tree():
+		car.global_position = global_position + p
 
 
 func aim(h: float) -> void:

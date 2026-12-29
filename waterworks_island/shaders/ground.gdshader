@@ -16,8 +16,12 @@ void vertex() {
 	up = NORMAL;
 	wear = COLOR.r;
 	wet = wet_at(at.xz);
+	vec3 dry;
+	vec3 lush;
 	vec3 leaf;
-	tones(at.xz, tone_dry, tone_lush, leaf);
+	tones(at.xz, dry, lush, leaf);
+	tone_dry = dry;
+	tone_lush = lush;
 }
 
 void fragment() {

@@ -536,8 +536,7 @@ func _set_dusk(k: float) -> void:
 	(_mats["solid"] as ShaderMaterial).set_shader_parameter("glow", k)
 	var sea: ShaderMaterial = _mats["sea"]
 	sea.set_shader_parameter("dusk", k)
-	var far: Color = Color("a5d4d6").lerp(Color("d5838c"), k)
-	sea.set_shader_parameter("far_color", Vector3(far.r, far.g, far.b))
+	sea.set_shader_parameter("far_color", Vector3(0.70, 0.88, 0.88).lerp(Vector3(0.86, 0.48, 0.46), k))  # the sky's colour at the horizon
 	for s in _streams:
 		(s["mat"] as ShaderMaterial).set_shader_parameter("dusk", k)
 	for id: String in _marks:

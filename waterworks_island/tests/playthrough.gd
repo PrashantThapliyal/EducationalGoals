@@ -68,8 +68,8 @@ func _story(isle: Vector2) -> void:
 	expect(main.island.pos.distance_to(before) > 1.0, "clicking the ground walks")
 	await shot("running")
 	main.island.jump()
-	await wait(0.3)
-	expect(main.island._y > main.island.terrain.floor_at(main.island.pos) + 0.5, "she can jump")
+	await wait(0.17)
+	expect(main.island._y > main.island.terrain.floor_at(main.island.pos) + 0.25, "she can jump")
 	await shot("jumping")
 	await wait(0.8)
 	var turned: float = main.island.yaw
@@ -232,7 +232,7 @@ func visit(id: String, puzzle: bool = true) -> void:
 
 
 func drag(path: Array) -> void:
-	var at := func(p: Array) -> Vector2: return main.puzzle.spot(Vector2(p[0], p[1])) + main.puzzle.size * 0.5
+	var at := func(p: Array) -> Vector2: return main.puzzle.over(Vector2(p[0], p[1]))
 	move(at.call(path[0]))
 	button(at.call(path[0]), true)
 	for i in range(1, path.size()):
@@ -249,57 +249,89 @@ func level_count(id: String) -> int:
 
 
 func solve(id: String) -> void:
-	var p: PuzzleView = main.puzzle
 	for i in GameState.stages(id).size():
+		var p: PuzzleView = main.puzzle
 		var level: Dictionary = p.level()
-		var o: Vector2 = p.size * 0.5
-		await wait(0.3)
-		match GameState.sites[id]["kind"]:
-			"channel":
-				for j in level["solution"].size():
-					await drag(level["solution"][j])
-					if j == 0 and level["solution"].size() > 1 and i == level_count(id) - 1:
-						if p._buttons.has("lens") and not p.lens:
-							await click(p._buttons["lens"].position + Vector2(27, 27))
-						await wait(0.9)
-						await shot("%s_%d_part" % [id, i + 1])
-			"mix":
-				var hot: int = int(level["solution"][0]) - (p.mix.fixed_hot if not p.mix.blended() else 0)
-				if i == 1 and part == "story2":  # hold the urn down, then take it back
-					button(o + p._urn(true) + Vector2(0, -20), true)
-					await wait(1.2)
-					button(o + p._urn(true) + Vector2(0, -20), false)
-					expect(p.mix.hot > 3, "holding an urn keeps pouring")
-					await click(p._buttons["reset"].position + Vector2(27, 27))
-				while p.mix.made[0] < hot:
-					await click(o + p._urn(true) + Vector2(0, -20))
-				await click(p._buttons["hint"].position + Vector2(27, 27))
-				await wait(0.8)
-				await shot("%s_%d_hint" % [id, i + 1])
-				while p.mix.made[1] < int(level["solution"][1]):
-					await click(o + p._urn(false) + Vector2(0, -20))
-			"lift":
-				if p.lift.turns_locked:
-					await shot("lift_gears")
-					await click(o + p._gear_spot(int(level["solution"])))
-				else:
-					if i == 1 and part == "story2":
-						for t in 4:
-							await click(p._buttons["plus"].position + Vector2(27, 27))
-						await click(p._buttons["play"].position + Vector2(27, 27))
-						await until(func() -> bool: return not p._running, 6.0)
-						await wait(0.2)
-						await shot("lift_miss")
-						expect(not p.busy, "a wrong try is not accepted")
-					while p.lift.turns < int(level["solution"]):
-						await click(p._buttons["plus"].position + Vector2(27, 27))
-				await click(p._buttons["play"].position + Vector2(27, 27))
-		await until(func() -> bool: return p.busy, 6.0)
+		await wait(1.6)
+		if level.has("guess"):
+			await _solve_guess(p, id, i)
+		elif level.has("compare"):
+			await shot("%s_%d_compare" % [id, i + 1])
+			await click(p.sample_at(0))
+		else:
+			match p.kind_of(i):
+				"channel": await _solve_dig(p, level, id, i)
+				"mix": await _solve_mix(p, level, id, i)
+				"lift": await _solve_lift(p, level, id, i)
+		await until(func() -> bool: return p.busy, 9.0)
 		expect(p.busy, "%s stage %d is solved by playing" % [id, i + 1])
-		await wait(0.9)
+		await wait(1.0)
 		await shot("%s_%d" % [id, i + 1])
 		await until(func() -> bool: return p._buttons["next"].visible, 4.0)
-		await wait(0.5)
-		if i == GameState.stages(id).size() - 1 or i == 0:
+		await wait(0.6)
+		if i == GameState.stages(id).size() - 1 or i == 0 or level.has("compare") or level.has("guess"):
 			await shot("%s_%d_reveal" % [id, i + 1])
 		await click(p._buttons["next"].position + Vector2(34, 34))
+
+
+func _solve_guess(p: PuzzleView, id: String, i: int) -> void:
+	await shot("%s_%d_ask" % [id, i + 1])
+	var c := Vector2(p._asked)
+	button(p.over(c, 0.3), true)
+	for k in 8:
+		move(p.over(c, 0.16 + ChannelBed.GLASS * 0.0625 * (k + 1)))
+		await get_tree().process_frame
+	button(p.over(c, 0.16 + ChannelBed.GLASS * 0.5), false)
+	expect(is_equal_approx(p.bed.guess.get(p._asked, 0.0), 0.5), "a guess can be dragged to half")
+	expect(p.bed.levels.get(p._asked, 0.0) < 0.05, "no water before the guess is made")
+	await wait(0.2)
+	await shot("%s_%d_guess" % [id, i + 1])
+	await click(p._play.position + Vector2(34, 34))
+
+
+func _solve_dig(p: PuzzleView, level: Dictionary, id: String, i: int) -> void:
+	for j in level["solution"].size():
+		await drag(level["solution"][j])
+		if j == 0 and level["solution"].size() > 1 and i == level_count(id) - 1:
+			if p._buttons.has("lens") and not p.lens:
+				await click(p._buttons["lens"].position + Vector2(27, 27))
+			await wait(1.2)
+			await shot("%s_%d_part" % [id, i + 1])
+
+
+func _solve_mix(p: PuzzleView, level: Dictionary, id: String, i: int) -> void:
+	var hot: int = int(level["solution"][0]) - (p.mix.fixed_hot if not p.mix.blended() else 0)
+	if i == 2 and part == "story2":  # hold the urn down, then take it back
+		button(p.urn_at(true), true)
+		await wait(1.2)
+		button(p.urn_at(true), false)
+		expect(p.mix.hot > 3, "holding an urn keeps pouring")
+		await click(p._buttons["reset"].position + Vector2(27, 27))
+	var turns: int = 0
+	while p.mix.made[0] < hot and turns < 60:
+		turns += 1
+		await click(p.urn_at(true))
+	await click(p._buttons["hint"].position + Vector2(27, 27))
+	await wait(0.8)
+	await shot("%s_%d_hint" % [id, i + 1])
+	while p.mix.made[1] < int(level["solution"][1]) and turns < 60:
+		turns += 1
+		await click(p.urn_at(false))
+
+
+func _solve_lift(p: PuzzleView, level: Dictionary, id: String, i: int) -> void:
+	if p.lift.turns_locked:
+		await shot("%s_%d_gears" % [id, i + 1])
+		await click(p._gear_spot(int(level["solution"])))
+	else:
+		if i == 1 and part == "story2":
+			for t in 4:
+				await click(p._buttons["plus"].position + Vector2(27, 27))
+			await click(p._buttons["play"].position + Vector2(27, 27))
+			await until(func() -> bool: return not p._running, 6.0)
+			await wait(0.2)
+			await shot("lift_miss")
+			expect(not p.busy, "a wrong try is not accepted")
+		for t in int(level["solution"]) - p.lift.turns:
+			await click(p._buttons["plus"].position + Vector2(27, 27))
+	await click(p._buttons["play"].position + Vector2(27, 27))

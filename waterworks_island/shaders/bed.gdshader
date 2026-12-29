@@ -8,8 +8,12 @@ varying vec3 tone_dry;
 varying vec3 tone_lush;
 
 void vertex() {
+	vec3 dry;
+	vec3 green;
 	vec3 leaf;
-	tones((MODEL_MATRIX * vec4(VERTEX, 1.0)).xz, tone_dry, tone_lush, leaf);
+	tones((MODEL_MATRIX * vec4(VERTEX, 1.0)).xz, dry, green, leaf);
+	tone_dry = dry;
+	tone_lush = green;
 }
 void fragment() {
 	float n = noise(UV * 2.3);

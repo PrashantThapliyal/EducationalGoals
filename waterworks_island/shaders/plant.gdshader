@@ -17,7 +17,9 @@ void vertex() {
 	leaf = COLOR.a;
 	vec3 a;
 	vec3 b;
-	tones(root.xz, a, b, tone_leaf);
+	vec3 c;
+	tones(root.xz, a, b, c);
+	tone_leaf = c;
 	tint = hash(floor(root.xz * 3.0));
 	VERTEX *= 1.0 - grow * (1.0 - wet);
 	float lift = max(0.0, VERTEX.y);
