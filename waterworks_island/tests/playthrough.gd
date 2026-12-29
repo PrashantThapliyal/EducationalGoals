@@ -1,10 +1,14 @@
 extends Node
-## Plays the whole demo with real mouse events and saves pictures along the way.
-## godot --path . --fixed-fps 60 res://tests/playthrough.tscn -- --shots=/some/folder
+## Plays the game with real mouse events and saves pictures along the way.
+## godot --path . --fixed-fps 60 res://tests/playthrough.tscn -- --part=story --shots=/some/folder
+## Parts: story and story2 (the first playthrough in two halves), or easy, normal, hard, extreme. They can run side by side.
 ## Drawing is switched off between pictures to save time, which needs --fixed-fps.
+
+const ORDER: Array[String] = ["spring", "terraces", "orchard", "bath", "lift", "lighthouse"]
 
 var main: Node
 var shots: String = ""
+var part: String = "story"
 var problems: int = 0
 
 
@@ -12,45 +16,109 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--shots="):
 			shots = a.trim_prefix("--shots=")
+		elif a.begins_with("--part="):
+			part = a.trim_prefix("--part=")
 	RenderingServer.render_loop_enabled = false
 	GameState.persist = false
 	GameState.reset()
 	Sfx.muted = true
+	if part == "story2":
+		GameState.runs["story"] = {}
+		for id: String in ["spring", "terraces", "orchard"]:
+			GameState.runs["story"][id] = GameState.stages_in(id, "story").size()
+		GameState.items = ["trowel"]
+	elif part != "story":
+		GameState.runs["story"] = {}
+		for id: String in ORDER:
+			GameState.runs["story"][id] = GameState.stages_in(id, "story").size()
+		GameState.items = ["trowel", "ladle", "gear"]
 	main = preload("res://scenes/main.tscn").instantiate()
 	add_child(main)
 	await wait(1.0)
-	await shot("title")
-	await click(Vector2(vs().x * 0.5, vs().y - 114))
-	expect(main.island.active, "play button starts the game")
-	await wait(0.6)
-	await shot("start")
-	# A real click on the ground walks there.
+	await shot("chart")
+	var isle: Vector2 = main.chart.camera.unproject_position(main.chart.place("waterworks") + Vector3(0, 0.8, 0))
+	if part == "story":
+		await _story(isle)
+	elif part == "story2":
+		await _second_half(isle)
+	else:
+		await _replay(isle)
+	print("playthrough %s finished, %d problems" % [part, problems])
+	get_tree().quit(1 if problems else 0)
+
+
+func _story(isle: Vector2) -> void:
+	expect(GameState.unlocked("waterworks") and not GameState.unlocked("harvest"), "only the first island is open")
+	await click(main.chart.camera.unproject_position(main.chart.place("harvest") + Vector3(0, 0.8, 0)))
+	await wait(0.5)
+	expect(main.chart != null and main.chart.active, "a misty island stays shut")
+	await click(isle)
+	await wait(1.8)
+	await shot("sailing")
+	await until(func() -> bool: return main.island != null, 8.0)
+	await wait(3.2)
+	await shot("arriving")
+	await until(func() -> bool: return main.island.active, 15.0)
+	await wait(1.6)
+	await shot("jetty")
+	# a real click on the ground walks there
 	var before: Vector2 = main.island.pos
-	await click(vs() * 0.5 + Vector2(-90, 10))
-	await wait(1.0)
-	expect(main.island.pos != before, "clicking the ground walks")
+	await click(vs() * 0.5 + Vector2(0, -40))
+	await wait(1.2)
+	expect(main.island.pos.distance_to(before) > 1.0, "clicking the ground walks")
+	await shot("running")
+	main.island.jump()
+	await wait(0.3)
+	expect(main.island._y > main.island.terrain.floor_at(main.island.pos) + 0.5, "she can jump")
+	await shot("jumping")
+	await wait(0.8)
+	var turned: float = main.island.yaw
+	button(vs() * 0.5, true)
+	for i in 12:
+		move(vs() * 0.5 + Vector2(20 * i, 0), Vector2(20, 0))
+		await get_tree().process_frame
+	button(vs() * 0.5 + Vector2(220, 0), false)
+	expect(absf(main.island.yaw - turned) > 0.5, "dragging turns the view")
 	main.island._enter("spring")
 	expect(main.puzzle == null, "the spring stays shut without the trowel")
-	await go(main.island._items["trowel"])
+	main.island.release_view()
+	await go(main.island.items["trowel"])
 	await wait(0.4)
 	expect(GameState.items.has("trowel"), "walking over the trowel picks it up")
-	await shot("trowel")
-	for id: String in ["spring", "terraces", "orchard", "bath", "lift", "lighthouse"]:
+	await _mend_places(["spring", "terraces", "orchard"])
+
+
+func _mend_places(places: Array) -> void:
+	for id: String in places:
 		var item: String = GameState.sites[id].get("item", "")
 		if item != "" and not GameState.items.has(item):
-			await go(main.island._items[item])
+			await go(main.island.items[item])
 			await wait(0.3)
 		await visit(id)
+		await shot(id + "_place")
 		await solve(id)
 		await wait(2.2)
 		await shot(id + "_bloom")
 		if id != "lighthouse":
-			await until(func() -> bool: return main.island.active, 12.0)
-	await wait(6.5)
+			await until(func() -> bool: return main.island.active, 20.0)
+
+
+func _second_half(isle: Vector2) -> void:
+	await click(isle)
+	await until(func() -> bool: return main.island != null and main.island.active, 30.0)
+	await _mend_places(["bath", "lift", "lighthouse"])
+	await until(func() -> bool: return main.island.dusk > 0.99, 20.0)
+	await wait(2.0)
 	await shot("ending")
-	await until(func() -> bool: return main.island.active, 20.0)
+	await until(func() -> bool: return main.island.active, 30.0)
 	await wait(1.2)
 	await shot("restored")
+	var stone: Vector2 = main.island._carvings[7]
+	await go(stone)
+	await wait(0.6)
+	expect(GameState.carvings.has(7), "a carved stone is found by walking up to it")
+	await shot("carving")
+	await wait(1.0)
 	main.open_journal()
 	await wait(0.4)
 	await shot("journal")
@@ -65,8 +133,33 @@ func _ready() -> void:
 	await click(Vector2(51, 49))
 	await wait(0.2)
 	expect(main.puzzle == null and not GameState.garden.is_empty(), "garden closes and is kept")
-	print("playthrough finished, %d problems" % problems)
-	get_tree().quit(1 if problems else 0)
+	await visit("boat", false)
+	await until(func() -> bool: return main.chart != null and not main._busy, 20.0)
+	await wait(0.6)
+	expect(GameState.unlocked("harvest"), "every island is open after the first playthrough")
+	await shot("chart_after")
+	await click(isle)
+	await wait(0.6)
+	expect(main.levels != null, "a finished island offers four levels")
+	await shot("levels")
+
+
+func _replay(isle: Vector2) -> void:
+	await click(isle)
+	await wait(0.4)
+	await click(main.levels.spot(GameState.LEVELS.find(part)))
+	await until(func() -> bool: return main.island != null and main.island.active, 30.0)
+	expect(GameState.run == part and not GameState.restored("spring"), "the island is dry again")
+	for id in ORDER:
+		var i: Island = main.island
+		i.place_player(i.site_at[id] + (Landmark.STAND[id] as Vector2), 0.0)
+		await wait(0.2)
+		main.open_site(id)
+		await wait(0.5)
+		await solve(id)
+		await until(func() -> bool: return main.island.active, 40.0)
+		expect(GameState.restored(id), id + " is mended")
+	expect(GameState.run_done(part), "the level is recorded as finished")
 
 
 func vs() -> Vector2:
@@ -110,8 +203,9 @@ func button(at: Vector2, down: bool) -> void:
 	get_viewport().push_input(e, true)
 
 
-func move(at: Vector2) -> void:
+func move(at: Vector2, by: Vector2 = Vector2.ZERO) -> void:
 	var e := InputEventMouseMotion.new()
+	e.relative = by
 	e.position = at
 	e.global_position = at
 	get_viewport().push_input(e, true)
@@ -127,13 +221,14 @@ func click(at: Vector2) -> void:
 
 func go(to: Vector2) -> void:
 	expect(main.island.walk_to(to), "there is a path to %s" % to)
-	await until(func() -> bool: return main.island._route.is_empty(), 15.0)
+	await until(func() -> bool: return not main.island.walking(), 40.0)
+	expect(main.island.pos.distance_to(to) < 2.6, "she gets there")
 
 
-func visit(id: String) -> void:
-	main.island.walk_to(main.island.site_at[id] + Vector2(0.6, 1.4), id)
-	await until(func() -> bool: return main.puzzle != null, 15.0)
-	await wait(0.5)
+func visit(id: String, puzzle: bool = true) -> void:
+	expect(main.island.visit(id), "there is a path to " + id)
+	await until(func() -> bool: return main.puzzle != null if puzzle else not main.island.active, 40.0)
+	await wait(0.9)
 
 
 func drag(path: Array) -> void:
@@ -149,6 +244,10 @@ func drag(path: Array) -> void:
 	await get_tree().process_frame
 
 
+func level_count(id: String) -> int:
+	return GameState.stages(id).size()
+
+
 func solve(id: String) -> void:
 	var p: PuzzleView = main.puzzle
 	for i in GameState.stages(id).size():
@@ -159,34 +258,38 @@ func solve(id: String) -> void:
 			"channel":
 				for j in level["solution"].size():
 					await drag(level["solution"][j])
-					if j == 0 and level["solution"].size() > 1:
+					if j == 0 and level["solution"].size() > 1 and i == level_count(id) - 1:
 						if p._buttons.has("lens") and not p.lens:
 							await click(p._buttons["lens"].position + Vector2(27, 27))
 						await wait(0.9)
 						await shot("%s_%d_part" % [id, i + 1])
 			"mix":
-				if i == 1:
-					for k in 3:
-						await click(o + p._urn(true) + Vector2(0, -20))
-					await wait(0.8)
-					await shot("bath_too_hot")
-					p.show_hint = 3.0
-				while p.mix.hot < int(level["solution"][0]):
+				var hot: int = int(level["solution"][0]) - (p.mix.fixed_hot if not p.mix.blended() else 0)
+				if i == 1 and part == "story2":  # hold the urn down, then take it back
+					button(o + p._urn(true) + Vector2(0, -20), true)
+					await wait(1.2)
+					button(o + p._urn(true) + Vector2(0, -20), false)
+					expect(p.mix.hot > 3, "holding an urn keeps pouring")
+					await click(p._buttons["reset"].position + Vector2(27, 27))
+				while p.mix.made[0] < hot:
 					await click(o + p._urn(true) + Vector2(0, -20))
-				while p.mix.cold < int(level["solution"][1]):
+				await click(p._buttons["hint"].position + Vector2(27, 27))
+				await wait(0.8)
+				await shot("%s_%d_hint" % [id, i + 1])
+				while p.mix.made[1] < int(level["solution"][1]):
 					await click(o + p._urn(false) + Vector2(0, -20))
 			"lift":
 				if p.lift.turns_locked:
 					await shot("lift_gears")
 					await click(o + p._gear_spot(int(level["solution"])))
 				else:
-					if i == 1:
+					if i == 1 and part == "story2":
 						for t in 4:
 							await click(p._buttons["plus"].position + Vector2(27, 27))
 						await click(p._buttons["play"].position + Vector2(27, 27))
-						await wait(1.9)
-						await shot("lift_miss")
 						await until(func() -> bool: return not p._running, 6.0)
+						await wait(0.2)
+						await shot("lift_miss")
 						expect(not p.busy, "a wrong try is not accepted")
 					while p.lift.turns < int(level["solution"]):
 						await click(p._buttons["plus"].position + Vector2(27, 27))

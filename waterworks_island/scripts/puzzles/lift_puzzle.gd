@@ -13,6 +13,9 @@ var _dots: Array[Vector2] = []
 var _played: float = 0.0           # turns the wheel has made in this try
 var _running := false
 var _angle: float = 0.0
+var _sink: Tween
+var _late: Array = []
+var _card: Array = []
 
 
 func _tools() -> Array[String]:
@@ -49,7 +52,7 @@ func _load_stage() -> void:
 
 
 func _tool_pressed(_k: String) -> void:
-	show_hint = 6.0
+	ask_hint(6.0)
 
 
 func _press(k: String) -> void:
@@ -77,10 +80,12 @@ func run() -> void:
 	if lift.turns == 0 or (lift.turns_locked and gear < 0):
 		Sfx.nope()
 		return
+	if _sink:
+		_sink.kill()
 	_running = true
 	_played = 0.0
 	var tw := create_tween()
-	tw.tween_property(self, "_played", float(lift.turns), 0.7 + lift.turns * 0.22).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_property(self, "_played", float(lift.turns), 0.5 + lift.turns * 0.1).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	await tw.finished
 	var dot := Vector2(lift.turns, lift.height())
 	if not _dots.has(dot):
@@ -89,11 +94,11 @@ func run() -> void:
 		solved()
 		return
 	Sfx.nope()
-	await get_tree().create_timer(0.9).timeout
-	var back := create_tween()
-	back.tween_property(self, "_played", 0.0, 0.6).set_trans(Tween.TRANS_SINE)
-	await back.finished
+	# the lift sinks back by itself; the next try can start at once
 	_running = false
+	_sink = create_tween()
+	_sink.tween_interval(0.8)
+	_sink.tween_property(self, "_played", 0.0, 0.5).set_trans(Tween.TRANS_SINE)
 
 
 func _step() -> float:
@@ -133,6 +138,17 @@ func _paint_board() -> void:
 	m.flush(_board)
 	for a: Array in texts:
 		Pal.centered(_board, Pal.BODY, a[0], a[1], a[2], a[3])
+	for a: Array in _late:
+		Pal.centered(_board, Pal.BODY, a[0], a[1], a[2], Pal.INK)
+	if not _card.is_empty():
+		Tokens.draw(_board, _card[0], _card[1], _card[2])
+	_late.clear()
+	_card.clear()
+
+
+## A goal given as a percentage has to be worked out, so its height is not drawn until it is reached.
+func _shows_goal() -> bool:
+	return lift.total == 0 or busy or (show_hint > 0.0 and hint_step > 1)
 
 
 func _on_slate(p: Vector2) -> Vector2:
@@ -155,18 +171,18 @@ func _paint_slate(m: MeshPaint, texts: Array) -> void:
 	# the dock's height, carried across to the slate
 	var ty: float = _on_slate(Vector2(0, lift.target)).y
 	var x: float = BASE.x
-	while x < TOWER_X - 62:
+	while x < TOWER_X - 62 and _shows_goal():
 		m.line(Vector2(x, ty), Vector2(x + 9, ty), 2.4, Pal.BRASS)
 		x += 17
 	if show_hint > 0.0 and not _dots.is_empty():
 		var d: Vector2 = _dots[0]
-		var far: float = minf(10.4, 16.0 * d.x / d.y)
-		m.line(_on_slate(Vector2.ZERO), _on_slate(Vector2(far, d.y / d.x * far)), 3, Color(1, 0.95, 0.7, 0.75))
+		var far: float = minf(10.4, (16.0 - lift.start) * d.x / maxf(d.y - lift.start, 0.1))
+		m.line(_on_slate(Vector2(0, lift.start)), _on_slate(Vector2(far, lift.start + (d.y - lift.start) / d.x * far)), 3, Color(1, 0.95, 0.7, 0.75))
 	elif show_hint > 0.0:
 		ghost_hand(m, Vector2(-406, 280 + sin(_t * 5.0) * 6))
 	if _played > 0.0:
 		var now := Vector2(_played, lift.height(_played))
-		m.line(_on_slate(Vector2.ZERO), _on_slate(now), 4, Pal.WATER_LIGHT)
+		m.line(_on_slate(Vector2(0, lift.start)), _on_slate(now), 4, Pal.WATER_LIGHT)
 		m.ellipse(_on_slate(now), Vector2(7, 7), Color.WHITE, Pal.WATER)
 		m.line(_on_slate(now), Vector2(TOWER_X - 60, _on_slate(now).y), 1.4, Color(1, 1, 1, 0.45))
 	if not lift.turns_locked and lift.turns > 0 and not _running:
@@ -190,9 +206,22 @@ func _paint_tower(m: MeshPaint) -> void:
 	m.quad(foot + Vector2(-66, -top - 18), foot + Vector2(66, -top - 18), foot + Vector2(66, -top - 4), foot + Vector2(-66, -top - 4), wood.lightened(0.25), wood)
 	# dock with the waiting lift keeper
 	var dock: Vector2 = foot + Vector2(0, -lift.target * _step())
-	m.quad(dock + Vector2(54, 0), dock + Vector2(200, 0), dock + Vector2(200, 15), dock + Vector2(54, 15), Pal.STONE.lightened(0.15), Pal.STONE_MID)
-	m.quad(dock + Vector2(150, 15), dock + Vector2(184, 15), Vector2(dock.x + 184, foot.y + 20), Vector2(dock.x + 150, foot.y + 20), Pal.STONE_MID, Pal.STONE_DARK)
+	if _shows_goal():
+		m.quad(dock + Vector2(54, 0), dock + Vector2(200, 0), dock + Vector2(200, 15), dock + Vector2(54, 15), Pal.STONE.lightened(0.15), Pal.STONE_MID)
+		m.quad(dock + Vector2(150, 15), dock + Vector2(184, 15), Vector2(dock.x + 184, foot.y + 20), Vector2(dock.x + 150, foot.y + 20), Pal.STONE_MID, Pal.STONE_DARK)
+	else:
+		dock = foot + Vector2(0, 26)
 	Figure.paint(m, dock + Vector2(120, 2), "lift", _t * 2.0, false, -1.0, 1.0 if busy else 0.4, busy, 1.35)
+	if lift.total > 0:
+		var full: Vector2 = foot + Vector2(0, -lift.total * _step())
+		m.line(full + Vector2(-46, 0), full + Vector2(74, 0), 4, Pal.TERRACOTTA)
+		m.rounded(Rect2(full + Vector2(70, -17), Vector2(76, 34)), 10, Pal.PAPER, Pal.PAPER_LOW)
+		_late.append(["100%", full + Vector2(108, 0), 24])
+		var sign_: Vector2 = foot + Vector2(134, -160 if not busy else -300)
+		if not busy:
+			m.rounded(Rect2(sign_ - Vector2(62, 54), Vector2(124, 104)), 16, Pal.BRASS, Pal.BRASS_DARK)
+			m.rounded(Rect2(sign_ - Vector2(58, 50), Vector2(116, 96)), 13, Pal.PAPER, Pal.PAPER_LOW)
+			_card = [["c:" + MixPuzzle._percent(float(lift.target) / lift.total)], sign_ + Vector2(0, -10), 60]
 	# platform and boat
 	var h: float = lift.height(_played)
 	var plate: Vector2 = foot + Vector2(0, -h * _step())
@@ -214,6 +243,8 @@ func _paint_wheel(m: MeshPaint, texts: Array) -> void:
 				m.ellipse(o, Vector2(49, 49), Color("fff0a8"), Pal.BRASS)
 			m.ellipse(o, Vector2(44, 44), Pal.PAPER, Pal.PAPER_LOW)
 			Icons.gear(m, o, r * 0.78, 6 + i * 2, _t * 0.03, Pal.BRASS if i == gear else Pal.STONE_MID)
+			if GameState.run != "story":
+				texts.append(["%d : %d" % [gears[i][0], gears[i][1]], o + Vector2(0, 60), 22, Pal.PAPER])
 			if gear < 0 and int(_t * 1.5) % gears.size() == i:
 				m.arc(o, 48, 0, TAU, 3, Color("fff0a8"), 32)
 	var turn: float = _angle

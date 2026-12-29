@@ -1,6 +1,6 @@
 class_name MixPuzzle
 extends PuzzleView
-## Pour scoops of hot and cold until the bath is exactly as warm as the sample.
+## Pour scoops of hot and cold (hold to keep pouring) until the bath is exactly as warm as the sample.
 
 const TUB := Vector2(70, 60)
 
@@ -9,7 +9,13 @@ var _shown: float = 0.0
 var _color := Pal.COLD
 var _streams: Array = []  # falling scoops: [is_hot, age]
 var _touched := false
-var _buttons_down: String = ""
+var _late: Array = []              # pictures drawn over the rest: [tokens, place, size]
+var _holding: int = -1             # urn held down: 0 hot, 1 cold
+var _hold_wait: float = 0.0
+
+
+func _tools() -> Array[String]:
+	return ["reset", "undo", "hint"]
 
 
 func _load_stage() -> void:
@@ -22,11 +28,16 @@ func _load_stage() -> void:
 func _tool_pressed(k: String) -> void:
 	if busy:
 		return
-	if k == "reset":
-		mix.reset()
-		Sfx.drop(0.6)
-	else:
-		show_hint = 6.0
+	match k:
+		"reset":
+			mix.reset()
+			Sfx.drop(0.6)
+		"undo":
+			if mix.undo():
+				Sfx.drop(0.7)
+				_check()
+		"hint":
+			ask_hint(6.0)
 
 
 func _urn(is_hot: bool) -> Vector2:
@@ -40,12 +51,16 @@ func _drop_spot(is_hot: bool, i: int) -> Vector2:
 
 
 func _gui_input(e: InputEvent) -> void:
+	if e is InputEventMouseButton and not e.pressed:
+		_holding = -1
 	if busy or not (e is InputEventMouseButton) or e.button_index != MOUSE_BUTTON_LEFT or not e.pressed:
 		return
 	var p: Vector2 = e.position - size * 0.5
 	for is_hot: bool in [true, false]:
 		if Rect2(_urn(is_hot) + Vector2(-72, -150), Vector2(144, 220)).has_point(p):
 			pour(is_hot)
+			_holding = 0 if is_hot else 1
+			_hold_wait = 0.32
 			return
 		var n: int = mix.hot if is_hot else mix.cold
 		for i in n:
@@ -72,6 +87,13 @@ func _check() -> void:
 
 
 func _animate(delta: float) -> void:
+	if _holding >= 0 and not busy:
+		_hold_wait -= delta
+		if _hold_wait <= 0.0:
+			_hold_wait = 0.13
+			pour(_holding == 0)
+			if mix.total() >= mix.capacity:
+				_holding = -1
 	_shown = lerpf(_shown, float(mix.total()) / mix.capacity, 1.0 - exp(-delta * 6.0))
 	if mix.total() > 0:
 		_color = _color.lerp(Pal.mix(mix.warmth()), 1.0 - exp(-delta * 7.0))
@@ -107,7 +129,14 @@ func _paint_board() -> void:
 	_paint_tally(m)
 	if not _touched and stage == 0 and not busy:
 		ghost_hand(m, _urn(fmod(_t, 3.0) < 1.0) + Vector2(0, -20 + sin(_t * 6.0) * 6.0))
+	if show_hint > 0.0 and level().get("percent", false) and mix.total() > 0:
+		var c2: Vector2 = TUB + Vector2(0, -150)
+		m.rounded(Rect2(c2 - Vector2(66, 50), Vector2(132, 100)), 16, Pal.PAPER, Pal.PAPER_LOW)
+		_late.append([["c:" + _percent(mix.warmth())], c2 + Vector2(0, 1), 62])
 	m.flush(_board)
+	for a: Array in _late:
+		Tokens.draw(_board, a[0], a[1], a[2])
+	_late.clear()
 
 
 ## The bath next door, already right: its scoops are on show.
@@ -123,15 +152,27 @@ func _paint_sample(m: MeshPaint) -> void:
 	var card := Rect2(o + Vector2(-80, 84), Vector2(160, 92))
 	m.rounded(card.grow(4), 16, Pal.BRASS, Pal.BRASS_DARK)
 	m.rounded(card, 13, Pal.PAPER, Pal.PAPER_LOW)
-	for i in mix.want.x:
-		Icons.draw(m, "hot", o + Vector2((i - (mix.want.x - 1) * 0.5) * 34, 110), 14)
-	for i in mix.want.y:
-		Icons.draw(m, "cold", o + Vector2((i - (mix.want.y - 1) * 0.5) * 34, 150), 14)
+	if level().get("percent", false):
+		_late.append([["c:" + _percent(mix.want_warmth())], o + Vector2(0, 131), 56])
+		return
+	for row in 2:
+		var n: int = mix.want.x if row == 0 else mix.want.y
+		var gap: float = minf(34.0, 136.0 / n)
+		for i in n:
+			Icons.draw(m, "hot" if row == 0 else "cold", o + Vector2((i - (n - 1) * 0.5) * gap, 110 + 40 * row), minf(14.0, gap * 0.48))
+
+
+static func _percent(share: float) -> String:
+	var p: float = share * 100.0
+	return str(int(round(p))) if absf(p - round(p)) < 0.05 else "%.1f" % p
 
 
 func _paint_urn(m: MeshPaint, is_hot: bool) -> void:
 	var o: Vector2 = _urn(is_hot)
 	var c: Color = Pal.HOT.darkened(0.08) if is_hot else Pal.COLD.darkened(0.05)
+	if mix.blended():
+		var part: Vector2i = mix.pours[0 if is_hot else 1]
+		c = Pal.mix(float(part.x) / (part.x + part.y)).darkened(0.08)
 	var s: float = 1.0 if is_hot else -1.0
 	Iso.shadow(m, o + Vector2(0, 30), 50, 0.42)
 	Iso.cylinder(m, o + Vector2(0, 34), 34, 12, Pal.STONE_MID)
@@ -143,7 +184,14 @@ func _paint_urn(m: MeshPaint, is_hot: bool) -> void:
 	m.stroke([o + Vector2(s * 38, -46), o + Vector2(s * 60, -62), o + Vector2(s * 74, -86)], 13, c.darkened(0.18))
 	for y: float in [-20.0, -28.0]:
 		m.stroke([o + Vector2(-47, y), o + Vector2(-24, y + 17), o + Vector2(0, y + 23), o + Vector2(24, y + 17), o + Vector2(47, y)], 3, Color(1, 0.95, 0.8, 0.55))
-	Icons.draw(m, "hot" if is_hot else "cold", o + Vector2(0, 24), 15)
+	if mix.blended():
+		var mixed: Vector2i = mix.pours[0 if is_hot else 1]
+		var n: int = mixed.x + mixed.y
+		m.rounded(Rect2(o + Vector2(-n * 9 - 6, 8), Vector2(n * 18 + 12, 32)), 10, Pal.PAPER, Pal.PAPER_LOW)
+		for i in n:
+			Icons.draw(m, "hot" if i < mixed.x else "cold", o + Vector2((i - (n - 1) * 0.5) * 18, 24), 9)
+	else:
+		Icons.draw(m, "hot" if is_hot else "cold", o + Vector2(0, 24), 15)
 
 
 func _paint_tub(m: MeshPaint) -> void:
@@ -204,7 +252,7 @@ func _paint_tally(m: MeshPaint) -> void:
 		Icons.draw(m, "hot", _drop_spot(true, i), 13)
 	for i in mix.cold:
 		Icons.draw(m, "cold", _drop_spot(false, i), 13)
-	if show_hint > 0.0:
+	if show_hint > 0.0 and not level().get("percent", false):
 		# ring the scoops in batches the size of the sample
 		for i in int(ceil(maxf(float(mix.hot) / mix.want.x, float(mix.cold) / mix.want.y))):
 			var c: Color = [Color("8c6ad6"), Color("2f9a6d"), Color("d94f7c"), Color("b8862a"), Color("3a6fc4"), Color("55304e")][i % 6]

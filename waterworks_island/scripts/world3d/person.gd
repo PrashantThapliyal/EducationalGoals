@@ -3,7 +3,7 @@ extends Node3D
 ## The player and every islander: a jointed figure moved entirely by code. Steps follow the
 ## distance walked and the feet find the ground, so nobody slides or floats. Faces +Z.
 
-const HIP := 0.86
+const HIP := 0.93
 const THIGH := 0.43
 const SHIN := 0.42
 const ANKLE := 0.075
@@ -213,8 +213,8 @@ func _process(delta: float) -> void:
 		var arm_swing: float = swing * (1.0 if i == 0 else -1.0)
 		var up := Vector3(-arm_swing * lerpf(0.5, 0.95, _run) * moving + 0.06, 0, s * (0.13 + 0.05 * _run + sin(_t * 1.9) * 0.01))
 		var bend: float = lerpf(0.22, lerpf(0.35, 1.55, _run) + arm_swing * 0.25, moving)
-		up = up.lerp(Vector3(-0.35, 0, s * (1.15 + 0.2 * sin(_t * 9.0))), _air)
-		bend = lerpf(bend, 0.5, _air)
+		up = up.lerp(Vector3(-0.5 + 0.35 * s, 0, s * (0.62 + 0.1 * sin(_t * 9.0))), _air)
+		bend = lerpf(bend, 0.8, _air)
 		up = up.lerp(Vector3(-0.95 + 0.25 * sin(_t * 7.0 + i), 0, s * 0.08), kneel)
 		bend = lerpf(bend, 0.55 + 0.3 * sin(_t * 7.0 + i), kneel)
 		up = up.lerp(Vector3(-0.2, 0, s * (2.65 + 0.2 * sin(_t * 10.0))), cheer)

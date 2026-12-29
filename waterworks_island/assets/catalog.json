@@ -54,6 +54,51 @@
   "source": "carved_stone.gd",
   "triangles": 248
  },
+ "chart_bridge": {
+  "parts": 1,
+  "source": "chart_island.gd",
+  "triangles": 1504
+ },
+ "chart_dice": {
+  "parts": 1,
+  "source": "chart_island.gd",
+  "triangles": 1994
+ },
+ "chart_field": {
+  "parts": 1,
+  "source": "chart_island.gd",
+  "triangles": 1356
+ },
+ "chart_fountain": {
+  "parts": 1,
+  "source": "chart_island.gd",
+  "triangles": 2126
+ },
+ "chart_house": {
+  "parts": 1,
+  "source": "chart_island.gd",
+  "triangles": 1550
+ },
+ "chart_obelisk": {
+  "parts": 1,
+  "source": "chart_island.gd",
+  "triangles": 1214
+ },
+ "chart_peak": {
+  "parts": 1,
+  "source": "chart_island.gd",
+  "triangles": 1184
+ },
+ "chart_scales": {
+  "parts": 1,
+  "source": "chart_island.gd",
+  "triangles": 1326
+ },
+ "chart_tower": {
+  "parts": 1,
+  "source": "chart_island.gd",
+  "triangles": 1864
+ },
  "cypress": {
   "parts": 1,
   "source": "conifer.gd",
@@ -123,6 +168,11 @@
   "parts": 2,
   "source": "lighthouse.gd",
   "triangles": 1112
+ },
+ "mist": {
+  "parts": 1,
+  "source": "cloud.gd",
+  "triangles": 2310
  },
  "oranges": {
   "parts": 1,

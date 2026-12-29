@@ -4,6 +4,8 @@ extends Node3D
 ## spin* turns, grow* swells, pool* fills, steam* and fountain get effects. `wet` runs 0 to 1 as water returns.
 
 const MODELS: Dictionary = {"spring": "spring", "terraces": "terraces", "orchard": "orchard_well", "bath": "bath_house", "lift": "boat_lift", "lighthouse": "lighthouse", "garden": "water_garden"}
+## Where to stand, measured from the middle of the place.
+const STAND := {"spring": Vector2(3.4, 1.6), "terraces": Vector2(2.6, 5.2), "orchard": Vector2(-1.6, 2.6), "bath": Vector2(-3.6, 6.4), "lift": Vector2(1.0, 4.2), "lighthouse": Vector2(2.0, 4.6), "garden": Vector2(1.6, 5.2)}
 
 var wet: float = 0.0: set = _set_wet
 

@@ -1,6 +1,6 @@
 class_name PuzzleView
 extends Control
-## Shared frame for every puzzle: backdrop, buttons, stage beads, and the moment after
+## Shared frame for every puzzle: a backdrop that lets the island show through, buttons, stage beads, and the moment after
 ## solving when the picture is joined by its notation. Each kind of puzzle fills in the rest.
 
 signal stage_done(stage: int)
@@ -10,6 +10,8 @@ signal closed
 const DESIGN := Vector2(1280, 720)
 
 var site: Dictionary
+var stages: Array = []
+var hint_step: int = 0          # hints asked for in this stage: the first is gentle, later ones show more
 var stage: int = 0
 var busy := false
 var show_hint: float = 0.0
@@ -17,14 +19,16 @@ var show_hint: float = 0.0
 var _board: Node2D
 var _top: Node2D
 var _t: float = 0.0
+var _age: float = 0.0            # time on this stage
 var _buttons: Dictionary = {}
 var _reveal: float = 0.0
 var _reveal_line: Array = []
 var _jolt := Vector2.ZERO
 
 
-func setup(data: Dictionary, first_stage: int) -> void:
+func setup(data: Dictionary, first_stage: int, list: Array = []) -> void:
 	site = data
+	stages = list
 	stage = first_stage
 
 
@@ -70,6 +74,10 @@ func _process(delta: float) -> void:
 	_t += delta
 	show_hint = maxf(0.0, show_hint - delta)
 	_reveal = move_toward(_reveal, 1.0 if not _reveal_line.is_empty() else 0.0, delta * 3.0)
+	if not busy:
+		_age += delta
+	if _buttons.has("hint"):  # after a while the hint button makes itself seen, no more than that
+		_buttons["hint"].on = not busy and _age > 40.0 and show_hint <= 0.0 and fmod(_age, 1.6) < 0.8
 	_animate(delta)
 	# Step the scene back while the card is up, so picture and notation are seen together.
 	var back: float = smoothstep(0.0, 1.0, _reveal)
@@ -80,7 +88,7 @@ func _process(delta: float) -> void:
 
 
 func level() -> Dictionary:
-	return site["stages"][stage]
+	return stages[stage]
 
 
 func solved() -> void:
@@ -97,18 +105,20 @@ func solved() -> void:
 func _advance() -> void:
 	_buttons["next"].visible = false
 	_reveal_line = []
-	if stage + 1 >= site["stages"].size():
+	if stage + 1 >= stages.size():
 		finished.emit()
 		return
 	stage += 1
 	busy = false
 	show_hint = 0.0
+	hint_step = 0
+	_age = 0.0
 	_load_stage()
 
 
 func _paint_top() -> void:
 	var m := MeshPaint.new()
-	var n: int = site.get("stages", []).size()
+	var n: int = stages.size()
 	for i in n:
 		var c := Vector2((i - (n - 1) * 0.5) * 34.0, -size.y * 0.5 + 92)
 		m.ellipse(c, Vector2(10, 10), Pal.BRASS_DARK)
@@ -130,7 +140,7 @@ func _paint_top() -> void:
 ## Deep, warm backdrop with a pool of light where the work happens.
 func _draw() -> void:
 	var m := MeshPaint.new()
-	m.quad(Vector2.ZERO, Vector2(size.x, 0), size, Vector2(0, size.y), Color("1c5b69"), Color("2d2140"), 0.0)
+	m.quad(Vector2.ZERO, Vector2(size.x, 0), size, Vector2(0, size.y), Color(Color("1c5b69"), 0.84), Color(Color("2d2140"), 0.93), 0.0)
 	m.glow(size * Vector2(0.42, 0.42), size * Vector2(0.62, 0.72), Color(0.42, 0.82, 0.72, 0.4), 40)
 	m.flush(self)
 
@@ -138,6 +148,12 @@ func _draw() -> void:
 static func ghost_hand(m: MeshPaint, at: Vector2) -> void:
 	m.glow(at + Vector2(0, 2), Vector2(24, 24), Color(1, 0.95, 0.7, 0.55))
 	Icons.draw(m, "hand", at, 22)
+
+
+func ask_hint(seconds: float) -> void:
+	hint_step += 1
+	show_hint = seconds
+	_age = 0.0
 
 
 ## The parts each puzzle supplies.

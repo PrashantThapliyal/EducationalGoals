@@ -31,6 +31,22 @@ static func draw(m: MeshPaint, kind: String, c: Vector2, s: float, col: Color = 
 				var y: float = -0.22 + i * 0.22
 				m.line(c + Vector2(-0.7, y - 0.04) * s, c + Vector2(-0.14, y + 0.08) * s, s * 0.08, Pal.PAPER)
 				m.line(c + Vector2(0.14, y + 0.08) * s, c + Vector2(0.7, y - 0.04) * s, s * 0.08, Pal.PAPER)
+		"lock":
+			m.arc(c + Vector2(0, -0.25) * s, s * 0.36, PI, TAU, s * 0.2, col, 12)
+			m.rounded(Rect2(c + Vector2(-0.58, -0.22) * s, Vector2(1.16, 0.95) * s), s * 0.18, col)
+			m.ellipse(c + Vector2(0, 0.2) * s, Vector2(0.14, 0.18) * s, Pal.PAPER)
+		"sail":
+			m.poly([c + Vector2(-0.05, -0.95) * s, c + Vector2(0.72, 0.2) * s, c + Vector2(-0.05, 0.2) * s], col)
+			m.poly([c + Vector2(-0.18, -0.65) * s, c + Vector2(-0.18, 0.2) * s, c + Vector2(-0.62, 0.2) * s], col)
+			m.poly([c + Vector2(-0.9, 0.34) * s, c + Vector2(0.95, 0.34) * s, c + Vector2(0.55, 0.8) * s, c + Vector2(-0.55, 0.8) * s], col)
+		"jump":
+			m.poly([c + Vector2(0, -0.85) * s, c + Vector2(0.62, -0.1) * s, c + Vector2(-0.62, -0.1) * s], col)
+			m.stroke([c + Vector2(0, -0.2) * s, c + Vector2(0, 0.35) * s], s * 0.36, col)
+			m.stroke([c + Vector2(-0.55, 0.75) * s, c + Vector2(0.55, 0.75) * s], s * 0.2, col)
+		"stone":
+			m.poly([c + Vector2(-0.5, 0.8) * s, c + Vector2(-0.42, -0.6) * s, c + Vector2(0, -0.9) * s, c + Vector2(0.42, -0.6) * s, c + Vector2(0.5, 0.8) * s], Pal.STONE_DARK)
+			for i in 4:
+				m.quad(c + Vector2(-0.24 + 0.26 * (i % 2), -0.35 + 0.3 * (i / 2)) * s, c + Vector2(-0.02 + 0.26 * (i % 2), -0.35 + 0.3 * (i / 2)) * s, c + Vector2(-0.02 + 0.26 * (i % 2), -0.1 + 0.3 * (i / 2)) * s, c + Vector2(-0.24 + 0.26 * (i % 2), -0.1 + 0.3 * (i / 2)) * s, Pal.BRASS if i < 3 else Pal.STONE, Pal.BRASS if i < 3 else Pal.STONE, 0.0)
 		"play", "next":
 			m.poly([c + Vector2(-0.4, -0.65) * s, c + Vector2(0.7, 0) * s, c + Vector2(-0.4, 0.65) * s], col)
 		"plus", "minus":

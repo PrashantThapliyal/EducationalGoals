@@ -14,7 +14,6 @@ const JUMP := 5.6
 const GRAVITY := 15.0
 const REACH := {"spring": 4.6, "terraces": 6.4, "orchard": 4.6, "bath": 8.0, "lift": 5.4, "lighthouse": 6.4, "garden": 7.6, "boat": 3.4}
 const SIZE := {"spring": 2.9, "terraces": 4.2, "orchard": 1.6, "bath": 5.6, "lift": 2.9, "lighthouse": 3.7, "garden": 2.5}
-const STAND := {"spring": Vector2(3.4, 1.6), "terraces": Vector2(2.6, 5.2), "orchard": Vector2(-1.6, 2.6), "bath": Vector2(-3.6, 6.4), "lift": Vector2(1.0, 4.2), "lighthouse": Vector2(2.0, 4.6), "garden": Vector2(1.6, 5.2)}
 const BLOOM := 31.0
 
 var active := false
@@ -64,6 +63,7 @@ var _t: float = 0.0
 var _press := Vector2.INF
 var _dragged := false
 var _slow: float = 0.0
+var _walls: Array[Vector4] = []  # x, z, radius and top of things the view must not go inside
 var _plain := false
 
 
@@ -100,6 +100,7 @@ func _ready() -> void:
 	_ping.visible = false
 	add_child(_ping)
 	refresh()
+	dusk = 0.0
 	_camera(100.0)
 
 
@@ -222,9 +223,11 @@ func _make_places(data: Dictionary) -> void:
 			terrain.add_solid(site_at[id].x + 3.3, site_at[id].y - 0.5, 1.1)
 		else:
 			terrain.add_solid(site_at[id].x, site_at[id].y, SIZE[id])
+		if id == "lighthouse":
+			_walls.append(Vector4(site_at[id].x, site_at[id].y, SIZE[id] + 0.5, 99.0))
 		if Figure.LOOKS.has(id):
 			var p: Person = Person.make(id, _mats["solid"])
-			var o: Vector2 = site_at[id] + (STAND[id] as Vector2) + Vector2(1.7, 0.4)
+			var o: Vector2 = site_at[id] + (Landmark.STAND[id] as Vector2) + Vector2(1.7, 0.4)
 			_stand(p, o, 0.0)
 			terrain.add_solid(o.x, o.y, 0.35)
 			people[id] = p
@@ -234,6 +237,7 @@ func _make_places(data: Dictionary) -> void:
 		for o: float in [-1.2, 0.0, 1.2]:
 			var q: Vector3 = n.transform * Vector3(o, 0, 0)
 			terrain.add_solid(q.x, q.z, 2.15)
+			_walls.append(Vector4(q.x, q.z, 2.9, n.position.y + 6.0))
 	for p: Array in data["carvings"]:
 		var n: Node3D = Assets.scene("carved_stone", _mats["solid"])
 		var at := Vector2(p[0], p[1])
@@ -441,10 +445,10 @@ func _camera(delta: float) -> void:
 		at = Vector3(pos.x, _y + 1.35, pos.y)
 		var dir := Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch))
 		var reach: float = zoom
-		for i in range(1, 11):  # come closer rather than look through a hill
-			var q: Vector3 = at + dir * zoom * i / 10.0
-			if terrain.ground(q.x, q.z) + 0.45 > q.y:
-				reach = maxf(2.4, zoom * (i - 1) / 10.0)
+		for i in range(1, 25):  # come closer rather than look through a hill or a house
+			var q: Vector3 = at + dir * zoom * i / 24.0
+			if terrain.ground(q.x, q.z) + 0.45 > q.y or _walled(q):
+				reach = maxf(1.6, zoom * (i - 1) / 24.0)
 				break
 		from = at + dir * reach
 		from.y = maxf(from.y, terrain.ground(from.x, from.z) + 0.6)
@@ -455,6 +459,13 @@ func _camera(delta: float) -> void:
 	camera.position.y = maxf(camera.position.y, maxf(terrain.ground(camera.position.x, camera.position.z) + 0.5, 0.6))
 	if camera.position.distance_to(_cam_at) > 0.1:
 		camera.look_at(_cam_at)
+
+
+func _walled(q: Vector3) -> bool:
+	for w in _walls:
+		if q.y < w.w and Vector2(q.x - w.x, q.z - w.y).length_squared() < w.z * w.z:
+			return true
+	return false
 
 
 func snap_camera() -> void:
@@ -526,7 +537,7 @@ func click(screen: Vector2) -> void:
 
 
 func visit(id: String) -> bool:
-	return walk_to(site_at[id] + (STAND.get(id, Vector2.ZERO) as Vector2), id)
+	return walk_to(site_at[id] + (Landmark.STAND.get(id, Vector2.ZERO) as Vector2), id)
 
 
 func walk_to(target: Vector2, site: String = "") -> bool:
@@ -678,6 +689,8 @@ func _can_step(p: Vector2) -> bool:
 	var run_: float = maxf(pos.distance_to(p), 0.001)
 	if not terrain.on_deck(p) and terrain.ground(p.x, p.y) < Terrain.DEEPEST:
 		return terrain.on_deck(pos) or not _grounded
+	if terrain.on_deck(p) and h - _y < 0.7:  # a step up onto a bridge or jetty
+		return true
 	if h > _y + 0.02 and (h - _y) / run_ > Terrain.STEEP * 1.15 and h - _y > 0.05:
 		return not _grounded and h < _y + 0.15
 	return true

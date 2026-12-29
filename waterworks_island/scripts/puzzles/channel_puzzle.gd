@@ -1,6 +1,6 @@
 class_name ChannelPuzzle
 extends PuzzleView
-## Drag to dig channels. A fork shares water equally; streams that meet add up.
+## Drag to dig channels, or tap along a row or column to dig straight there from the marked end. A fork shares water equally; streams that meet add up.
 
 const PIECES: Array[String] = ["dig", "fountain", "flower", "mill", "rock"]
 
@@ -20,6 +20,7 @@ var _shake: float = 0.0
 var _was_ok: Dictionary = {}
 var _piece: String = "dig"
 var _palette: Dictionary = {}
+var _tip := Vector2i(-1, -1)      # where a tap digs from
 
 
 func _free() -> bool:
@@ -50,7 +51,7 @@ func _tool_pressed(k: String) -> void:
 					net.blocked.clear()
 				_after_change()
 		"hint":
-			show_hint = 5.0
+			ask_hint(5.0)
 			_hint_path = _first_missing()
 		"lens":
 			lens = not lens
@@ -71,6 +72,7 @@ func _load_stage() -> void:
 		_make_palette()
 	else:
 		net.load_level(level())
+	_tip = net.source
 	var span: int = net.size.x + net.size.y
 	var hw: float = minf(62.0, 830.0 / span)
 	_half = Vector2(hw, hw * 0.55)
@@ -137,12 +139,27 @@ func _drag_to(target: Vector2i) -> void:
 			Sfx.dig()
 			_after_change()
 		_drag_from = next
+		if not net.basins.has(next):
+			_tip = next
 		if net.basins.has(next):
 			_dragging = false
 			return
 
 
 func _tap(c: Vector2i) -> void:
+	if _tip != c and (net.has_channel(c) or c == net.source) and not net.basins.has(c):
+		_tip = c  # first tap marks where to dig from, a second one fills the channel in
+		Sfx.drop(1.1)
+		return
+	if not net.has_channel(c) and (c.x == _tip.x or c.y == _tip.y) and not net.blocked.has(c) and not (_free() and net.basins.has(c)):
+		var steps: int = _undo.size()
+		_drag_from = _tip
+		_dragging = true
+		_drag_to(c)
+		_dragging = false
+		if _undo.size() > steps + 1:
+			_undo.resize(steps + 1)
+		return
 	if c == net.source or not (net.has_channel(c) or _free()):
 		return
 	_remember()
@@ -151,6 +168,7 @@ func _tap(c: Vector2i) -> void:
 		changed = true
 	if changed:
 		Sfx.drop(0.8)
+		_tip = net.source
 		_after_change()
 
 
@@ -281,11 +299,16 @@ func _paint_board() -> void:
 	var labels: Array = []
 	_paint_ground(m)
 	_paint_channels(m)
-	_paint_objects(m, labels)
+	var texts: Array = []
+	_paint_objects(m, labels, texts)
 	if lens:
 		_lens_labels(labels)
 	if not busy:
-		if show_hint > 0.0:
+		if not _free():
+			_paint_tip(m)
+		if show_hint > 0.0 and hint_step == 1 and _touched:
+			_too_much_or_little(m)
+		elif show_hint > 0.0:
 			_ghost(m, level()["solution"][_hint_path])
 		elif not _touched and not _free() and (site["id"] == "spring" and stage < 2):
 			_ghost(m, level()["solution"][stage if int(_t / 5.0) % 2 == 1 and stage == 1 else 0])
@@ -295,6 +318,8 @@ func _paint_board() -> void:
 		if (l[1] as Vector2i).y > 1:
 			m.line(c + Vector2(-7, 0), c + Vector2(7, 0), 1.6, Pal.INK)
 	m.flush(_board)
+	for a: Array in texts:
+		Pal.centered(_board, Pal.BODY, a[0], a[1], a[2], Pal.INK)
 	for l: Array in labels:
 		var f: Vector2i = l[1]
 		if f.y > 1:
@@ -374,7 +399,7 @@ func _paint_channels(m: MeshPaint) -> void:
 				m.ellipse(o + Vector2(cos(i * 2.1) * 22, sin(i * 2.1) * 10 - 20 * q * (1 - q)) * r, Vector2(2.4, 2.8), Color(Pal.WATER_LIGHT, 1.0 - q), Color(0, 0, 0, -1), 8)
 
 
-func _paint_objects(m: MeshPaint, labels: Array) -> void:
+func _paint_objects(m: MeshPaint, labels: Array, texts: Array) -> void:
 	for sum in net.size.x + net.size.y - 1:
 		for x in net.size.x:
 			var c := Vector2i(x, sum - x)
@@ -382,13 +407,15 @@ func _paint_objects(m: MeshPaint, labels: Array) -> void:
 				continue
 			if c == net.source:
 				_paint_source(m, spot(Vector2(c)))
+				if not _free() and level().has("amount"):
+					_plaque(m, texts, spot(Vector2(c)) + Vector2(0, -72), str(int(level()["amount"])), false)
 			elif net.blocked.has(c):
 				_paint_rock(m, spot(Vector2(c)), x * 3 + c.y)
 			elif net.basins.has(c):
 				if _free():
 					_paint_piece(m, c)
 				else:
-					_paint_basin(m, c)
+					_paint_basin(m, texts, c)
 				if lens and net.flow_at(c).x > 0:
 					labels.append([spot(Vector2(c)) + Vector2(0, 34), net.flow_at(c)])
 
@@ -413,7 +440,7 @@ func _paint_rock(m: MeshPaint, o: Vector2, v: int) -> void:
 
 
 ## A glass-fronted cistern. The brass band marks the water it needs.
-func _paint_basin(m: MeshPaint, c: Vector2i) -> void:
+func _paint_basin(m: MeshPaint, texts: Array, c: Vector2i) -> void:
 	var data: Dictionary = net.basins[c]
 	var o: Vector2 = spot(Vector2(c)) + Vector2(0, 4)
 	var need: float = Frac.to_f(Frac.parse(data["need"]))
@@ -438,7 +465,7 @@ func _paint_basin(m: MeshPaint, c: Vector2i) -> void:
 			for i in 4:
 				var q: float = fmod(_t * 1.3 + i * 0.25, 1.0)
 				m.ellipse(b + Vector2((R + 4 + 10 * q) * (1 if i % 2 else -1), -y + 60 * q * q), Vector2(3, 4), Color(Pal.WATER_LIGHT, 1.0 - q), Color(0, 0, 0, -1), 8)
-	if homes == 0:
+	if homes == 0 and not data.has("label"):
 		var by: float = -H * need
 		var band: Color = Color("ffe27a") if ok else Pal.BRASS
 		m.quad(b + Vector2(-R - 3, by - 3.5), b + Vector2(R + 3, by - 3.5), b + Vector2(R + 3, by + 3.5), b + Vector2(-R - 3, by + 3.5), band.lightened(0.25), band.darkened(0.2))
@@ -453,6 +480,8 @@ func _paint_basin(m: MeshPaint, c: Vector2i) -> void:
 		for i in homes:
 			Tokens.home(m, lid + Vector2((i - (homes - 1) * 0.5) * 34.0, -24), 34, fair if ok else fair * 0.5)
 	else:
+		if data.has("label"):
+			_plaque(m, texts, b + Vector2(0, -26), data["label"], ok)
 		var open: float = clampf(1.0 - absf(level_now - need) / need, 0.0, 1.0) * (1.0 if ok else 0.55)
 		for i in 3:
 			Icons.flower(m, lid + Vector2((i - 1) * 14, -5 + absf(i - 1) * 2), 30 - absf(i - 1) * 7, open, [Color("f2b23d"), Color("e8568b"), Color("8c6ad6")][i])
@@ -494,6 +523,35 @@ func _lens_labels(labels: Array) -> void:
 			continue
 		for b: Vector2i in net.outs(a):
 			labels.append([spot((Vector2(a) + Vector2(b)) * 0.5), net.link_flow(a)])
+
+
+## What a cistern asks for, written: a percentage or an amount.
+func _plaque(m: MeshPaint, texts: Array, at: Vector2, text: String, ok: bool) -> void:
+	var w: float = 24.0 + text.length() * 10.5
+	m.rounded(Rect2(at - Vector2(w * 0.5 + 3, 17), Vector2(w + 6, 34)), 11, Color("ffe27a") if ok else Pal.BRASS, Pal.BRASS_DARK)
+	m.rounded(Rect2(at - Vector2(w * 0.5, 14), Vector2(w, 28)), 9, Pal.PAPER, Pal.PAPER_LOW)
+	texts.append([text, at, 23])
+
+
+func _paint_tip(m: MeshPaint) -> void:
+	var o: Vector2 = spot(Vector2(_tip))
+	var r: float = 15.0 + 3.0 * sin(_t * 4.0)
+	var ring := PackedVector2Array()
+	for i in 25:
+		ring.append(o + Vector2(cos(TAU * i / 24.0) * r, sin(TAU * i / 24.0) * r * 0.55))
+	m.stroke(ring, 3.0, Color(1, 0.97, 0.8, 0.85))
+
+
+## The first hint only says which cisterns have too much and which too little.
+func _too_much_or_little(m: MeshPaint) -> void:
+	for c: Vector2i in net.basins:
+		if net.basin_ok(c):
+			continue
+		var more: bool = Frac.to_f(net.flow_at(c)) < Frac.to_f(Frac.parse(net.basins[c]["need"]))
+		var o: Vector2 = spot(Vector2(c)) + Vector2(0, -142 + sin(_t * 5.0) * 4.0)
+		m.ellipse(o, Vector2(21, 21), Pal.BRASS)
+		m.ellipse(o, Vector2(18, 18), Pal.PAPER, Pal.PAPER_LOW)
+		Icons.draw(m, "plus" if more else "minus", o, 13)
 
 
 func _ghost(m: MeshPaint, path: Array) -> void:

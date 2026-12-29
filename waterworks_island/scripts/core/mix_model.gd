@@ -1,13 +1,17 @@
 class_name MixModel
 extends RefCounted
-## Scoops of hot and cold in one tub, judged by their ratio.
+## Pours of hot and cold in one tub, judged by their ratio. An urn usually pours one scoop of its own
+## kind, but it can hold a mixture: pours = [[hot, cold] from the first urn, [hot, cold] from the second].
 
 var want := Vector2i(1, 1)  # hot : cold
 var capacity: int = 3
 var must_fill := true
 var fixed_hot: int = 0
+var pours: Array[Vector2i] = [Vector2i(1, 0), Vector2i(0, 1)]
+var made: Array[int] = [0, 0]  # pours from each urn
 var hot: int = 0
 var cold: int = 0
+var _order: Array[int] = []
 
 
 func load_level(level: Dictionary) -> void:
@@ -15,36 +19,52 @@ func load_level(level: Dictionary) -> void:
 	capacity = int(level["capacity"])
 	must_fill = level.get("must_fill", true)
 	fixed_hot = int(level.get("start_hot", 0))
+	if level.has("pours"):
+		pours = [FlowNetwork.cell(level["pours"][0]), FlowNetwork.cell(level["pours"][1])]
 	reset()
 
 
 func reset() -> void:
-	hot = fixed_hot
-	cold = 0
+	made = [0, 0]
+	_order.clear()
+	_count()
+
+
+func _count() -> void:
+	hot = fixed_hot + made[0] * pours[0].x + made[1] * pours[1].x
+	cold = made[0] * pours[0].y + made[1] * pours[1].y
+
+
+func blended() -> bool:
+	return pours[0].y > 0 or pours[1].x > 0
 
 
 func total() -> int:
 	return hot + cold
 
 
-func pour(is_hot: bool) -> bool:
-	if total() >= capacity:
+func pour(from_hot: bool) -> bool:
+	var i: int = 0 if from_hot else 1
+	if total() + pours[i].x + pours[i].y > capacity:
 		return false
-	if is_hot:
-		hot += 1
-	else:
-		cold += 1
+	made[i] += 1
+	_order.append(i)
+	_count()
 	return true
 
 
-func take(is_hot: bool) -> bool:
-	if is_hot and hot > fixed_hot:
-		hot -= 1
-		return true
-	if not is_hot and cold > 0:
-		cold -= 1
-		return true
-	return false
+func take(from_hot: bool) -> bool:
+	var i: int = 0 if from_hot else 1
+	if made[i] == 0:
+		return false
+	made[i] -= 1
+	_order.remove_at(_order.rfind(i))
+	_count()
+	return true
+
+
+func undo() -> bool:
+	return not _order.is_empty() and take(_order[-1] == 0)
 
 
 func warmth() -> float:

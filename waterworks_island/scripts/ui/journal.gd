@@ -1,6 +1,6 @@
 class_name Journal
 extends Control
-## The Atlas: every pattern found so far, grouped by the place it was found.
+## The Atlas: every pattern found so far, grouped by place, and the carved stones found on the way.
 
 signal closed
 
@@ -29,14 +29,25 @@ func _draw() -> void:
 	var ids: Array = GameState.sites.keys().filter(func(id: String) -> bool: return not GameState.stages(id).is_empty())
 	for i in ids.size():
 		var id: String = ids[i]
-		var c: Vector2 = o + Vector2(-280 + 560 * (i / 3), -304 + 210 * (i % 3))
+		var c: Vector2 = o + Vector2(-280 + 560 * (i / 3), -304 + 158 * (i % 3))
 		var n: int = GameState.done(id)
-		Pal.centered(self, Pal.TITLE, GameState.sites[id]["name"] if n > 0 else "?", c + Vector2(0, 18), 25, Pal.TERRACOTTA.darkened(0.2) if n > 0 else Pal.STONE_MID)
+		Pal.centered(self, Pal.TITLE, GameState.sites[id]["name"] if n > 0 else "?", c + Vector2(0, 18), 23, Pal.TERRACOTTA.darkened(0.2) if n > 0 else Pal.STONE_MID)
 		var lines: Array = GameState.stages(id).slice(0, n)
-		var per_row: int = 1 if GameState.stages(id).size() <= 2 else 2
-		var rows: int = ceili(GameState.stages(id).size() / float(per_row))
+		var cols: int = GameState.stages(id).size()
 		for j in lines.size():
-			var alone: bool = per_row == 1 or (j == lines.size() - 1 and j % 2 == 0)
 			var line: Array = lines[j]["reveal"]
-			var s: float = minf(42.0 if rows > 1 else 52.0, (520.0 if alone else 252.0) / Tokens.total_width(line, 1.0))
-			Tokens.draw(self, line, c + Vector2(0 if alone else (-132 + 264 * (j % 2)), 74 + 84 * (j / per_row) + (24 if rows == 1 else 0)), s)
+			var room: float = 524.0 / cols
+			var s: float = minf(50.0, (room - 14.0) / Tokens.total_width(line, 1.0))
+			Tokens.draw(self, line, c + Vector2(-262 + room * (j + 0.5), 88), s)
+	# the carved stones found while exploring
+	m.line(o + Vector2(-530, 176), o + Vector2(530, 176), 2, Color(0.4, 0.2, 0.1, 0.3))
+	for i in GameState.carved.size():
+		var c: Vector2 = o + Vector2(-481 + 137.4 * i, 246)
+		var found: bool = GameState.carvings.has(i)
+		m.rounded(Rect2(c - Vector2(63, 56), Vector2(126, 112)), 12, Pal.STONE if found else Color(Pal.STONE, 0.45), Pal.STONE_MID if found else Color(Pal.STONE_MID, 0.4))
+		if not found:
+			Icons.draw(m, "stone", c, 22)
+	m.flush(self)
+	for i in GameState.carvings:
+		var line: Array = GameState.carved[i]
+		Tokens.draw(self, line, o + Vector2(-481 + 137.4 * i, 246), minf(46.0, 116.0 / Tokens.total_width(line, 1.0)))
