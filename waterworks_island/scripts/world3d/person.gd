@@ -233,8 +233,8 @@ func _process(delta: float) -> void:
 		up = up.lerp(Vector3(-0.95 + 0.05 * sin(_t * 40.0), 0, s * -0.12), shiver)
 		bend = lerpf(bend, 1.5, shiver)
 		if i == 1:
-			up = up.lerp(Vector3(-1.75, 0, 0.55), shade)
-			bend = lerpf(bend, 2.05, shade)
+			up = up.lerp(Vector3(-2.0, 0, -0.12), shade)
+			bend = lerpf(bend, 1.95, shade)
 			up = up.lerp(Vector3(-1.45 + 0.05 * sin(_t * 5.0), 0, 0.05), point)
 			bend = lerpf(bend, 0.05, point)
 		_arm[i].rotation = up

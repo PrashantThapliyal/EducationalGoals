@@ -30,7 +30,7 @@ func _add(kind: String, at: Vector2, solid: ShaderMaterial) -> void:
 			o = at + Vector2(cos(i * 2.4), sin(i * 2.4)) * 1.3 * sqrt(float(i))
 			n.scale = Vector3.ONE * 0.6
 		n.position = Vector3(o.x, island.terrain.ground(o.x, o.y), o.y)
-		n.rotation.y = {"view": 2.6, "chimes": 0.5}.get(kind, i * 1.9)
+		n.rotation.y = {"view": 2.6, "chimes": 1.4}.get(kind, i * 1.9)
 		add_child(n)
 		f["nodes"].append(n)
 		f["home"].append(o)
@@ -144,7 +144,7 @@ func _view(near: float, delta: float, at: Vector2) -> void:
 	if _still > 0.7 and not _looking:
 		_looking = true
 		var o := Vector3(at.x, island.terrain.ground(at.x, at.y), at.y)
-		island.view(Vector3(2, 2, 12), o + Vector3(-7, 8, -9))
+		island.view(Vector3(2, 2, 12), o + Vector3(-4, 15, -11))
 	elif _looking and _still == 0.0:
 		_looking = false
 		if island.active:

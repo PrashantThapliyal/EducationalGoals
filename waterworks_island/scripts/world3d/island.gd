@@ -260,6 +260,8 @@ func _make_places(data: Dictionary) -> void:
 		if Figure.LOOKS.has(id):
 			var p: Person = Person.make(id, _mats["solid"])
 			var o: Vector2 = site_at[id] + (Landmark.STAND[id] as Vector2) + Vector2(1.7, 0.4)
+			if id in ["terraces", "orchard"]:  # behind the bed, out of the way of digging
+				o = Vector2(data["beds"][id][0] + 1.2, data["beds"][id][1] - 4.2)
 			_stand(p, o, 0.0)
 			terrain.add_solid(o.x, o.y, 0.35)
 			people[id] = p
@@ -527,8 +529,8 @@ func refresh() -> void:
 
 func _set_dusk(k: float) -> void:
 	dusk = k
-	_sun.light_color = Color("fff1d6").lerp(Color("e58a7a"), k)
-	_sun.light_energy = lerpf(0.62, 0.32, k) * (PLAIN_SUN if _plain else 1.0)
+	_sun.light_color = Color("fff1d6").lerp(Color("ff9d7e"), k)
+	_sun.light_energy = lerpf(0.62, 0.44, k) * (PLAIN_SUN if _plain else 1.0)
 	_env.ambient_light_color = Color("a9b9dc").lerp(Color("6a62a8"), k)
 	_env.ambient_light_energy = lerpf(0.47, 0.5, k)
 	_env.fog_light_color = Color("b4d9da").lerp(Color("8a5a84"), k)
@@ -631,6 +633,9 @@ func _camera(delta: float) -> void:
 	camera.position.y = maxf(camera.position.y, maxf(terrain.ground(camera.position.x, camera.position.z) + 0.5, 0.6))
 	_fov = lerpf(_fov, 52.0 + (6.0 if _shot.is_empty() and _vel.length() > RUN + 0.6 else 0.0), 1.0 - exp(-delta * 4.0))
 	camera.fov = _fov
+	for m: String in ["tree", "flower"]:  # leaves between the camera and her thin out
+		(_mats[m] as ShaderMaterial).set_shader_parameter("eye", camera.position)
+		(_mats[m] as ShaderMaterial).set_shader_parameter("her", player.position + Vector3(0, 1.1, 0) if _shot.is_empty() else camera.position)
 	if camera.position.distance_to(_cam_at) > 0.1:
 		camera.look_at(_cam_at)
 

@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded, shadows_disabled;
+render_mode unshaded, shadows_disabled, fog_disabled;
 #include "look.gdshaderinc"
 // Clear shallows, deep teal beyond, foam where the swell meets land.
 

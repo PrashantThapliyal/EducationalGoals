@@ -30,7 +30,13 @@ func _init() -> void:
 				var level: Dictionary = stages[i]
 				var name: String = "%s %s %d" % [s["id"], run, i + 1]
 				check(level.has("teaches") and not level["reveal"].is_empty(), name + " has its topic and reveal")
-				match s["kind"]:
+				if level.has("guess"):
+					_guess(level, name)
+					continue
+				if level.has("compare"):
+					_compare(level, name)
+					continue
+				match level.get("kind", s["kind"]):
 					"channel": _channel(level, name)
 					"mix": _mix(level, name)
 					"lift": _lift(level, name)
@@ -52,6 +58,25 @@ func _network_rules() -> void:
 	check(n.flow_at(Vector2i(3, 0)) == Vector2i(1, 1), "halves that meet make a whole")
 	check(not n.link(Vector2i(2, 0), Vector2i(1, 0)), "no running backwards")
 	check(n.link(Vector2i(2, 1), Vector2i(2, 2)) and n.link(Vector2i(2, 2), Vector2i(1, 2)) and not n.link(Vector2i(1, 2), Vector2i(1, 1)), "no loops")
+
+
+## Already dug: the water does what the cisterns are marked for, and one of them is asked about.
+func _guess(level: Dictionary, name: String) -> void:
+	var n := FlowNetwork.new()
+	n.load_level(level)
+	check(n.is_solved(), name + " flows as marked")
+	var asked: Array = level["basins"].filter(func(b: Dictionary) -> bool: return b.has("ask"))
+	check(asked.size() == 1, name + " asks about one cistern")
+	var eighths: float = Frac.to_f(Frac.parse(asked[0]["need"])) * 8.0
+	check(is_equal_approx(eighths, roundf(eighths)), name + " can be guessed exactly")
+
+
+## The tub with more hot water has to be the cooler one, or counting drops would be enough.
+func _compare(level: Dictionary, name: String) -> void:
+	var a: Array = level["compare"][0]
+	var b: Array = level["compare"][1]
+	var more_hot: bool = a[0] > b[0]
+	check(a[0] != b[0] and more_hot == (float(a[0]) / (a[0] + a[1]) < float(b[0]) / (b[0] + b[1])), name + " cannot be answered by counting hot drops")
 
 
 func _channel(level: Dictionary, name: String) -> void:
@@ -119,6 +144,10 @@ func _island(sites: Array, stones: int) -> void:
 	for p: Array in d["props"]:
 		if Flora.TRUNK_RADIUS.has(p[0]):
 			t.add_solid(p[1], p[2], float(Flora.TRUNK_RADIUS[p[0]]) * float(p[3]))
+	for id: String in d["beds"]:
+		check(d["sites"].has(id), id + " bed belongs to a place")
+	for w: Array in d["wonders"]:
+		check(t.ground(w[1], w[2]) > 0.0, w[0] + " is on dry land")
 	for h: Array in d["houses"]:
 		t.add_solid(h[0], h[1], 2.2)
 	t.build_routes()

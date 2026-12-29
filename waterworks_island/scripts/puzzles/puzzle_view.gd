@@ -82,7 +82,7 @@ func _process(delta: float) -> void:
 	_animate(delta)
 	# Lift the scene while the card is up, so picture and notation are seen together.
 	var back: float = smoothstep(0.0, 1.0, _reveal)
-	island.camera.v_offset = -0.9 * back
+	island.camera.v_offset = -1.5 * back
 	_board.queue_redraw()
 	_top.queue_redraw()
 

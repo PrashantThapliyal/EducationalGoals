@@ -443,6 +443,7 @@ func _ending() -> void:
 	var day := create_tween()
 	day.tween_method(func(k: float) -> void: island.dusk = k, 1.0, 0.0, 3.0)
 	await day.finished
+	island.yaw = atan2(island.pos.x, island.pos.y)  # look back over the island
 	island.release_view()
 
 

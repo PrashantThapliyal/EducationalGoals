@@ -343,7 +343,8 @@ func _earth_mesh() -> ArrayMesh:
 				norm.append(f[4])
 				uv.append(Vector2(f[j].x + f[j].y, f[j].z + f[j].y))
 				col.append(Color(0, 1, 0))
-			idx.append_array([o, o + 1, o + 2, o, o + 2, o + 3])
+			var out_way: bool = (Vector3(f[1]) - Vector3(f[0])).cross(Vector3(f[2]) - Vector3(f[0])).dot(f[4]) < 0.0
+			idx.append_array([o, o + 1, o + 2, o, o + 2, o + 3] if out_way else [o, o + 2, o + 1, o, o + 3, o + 2])
 	return _build(v, norm, uv, col, idx)
 
 

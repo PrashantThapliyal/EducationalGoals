@@ -49,11 +49,11 @@ RIDGES = [
 # Districts, each with its own colours: x, z, radius.
 DISTRICTS = {"spring": (-6, -31, 24), "terraces": (-34, -7, 19), "orchard": (-26, 25, 19), "bath": (28, -16, 20), "lighthouse": (-51, 58, 18)}
 # Something small to find on the way.
-WONDERS = [["crabs", 24, 48], ["gulls", -10, 45], ["stones", -35.6, 9.3], ["chimes", 23.5, -7], ["view", -29, -32], ["frogs", 33, 13]]
+WONDERS = [["crabs", 24, 48], ["gulls", -10, 45], ["stones", -35.6, 9.3], ["chimes", 39.6, -5.5], ["view", -29, -32], ["frogs", 33, 13]]
 # In the village: model, x, z, turn, repairs needed, height above the ground.
 VILLAGE = [["lantern_post", 10.8, 38, 0, 1, 0], ["lantern_post", 5.6, 21.5, 0, 1, 0], ["bunting", 8.6, 30, 0.1, 2, 4.4], ["lantern_post", 10.8, 25.5, 0, 2, 0],
            ["market_stall", 12.6, 29.5, -1.5, 3, 0], ["bunting", 6.4, 23, 0.2, 4, 4.4], ["market_stall", 4.6, 32, 1.6, 4, 0], ["bunting", 10.5, 37, 0.0, 5, 4.4], ["bench", 4.4, 26.5, 1.4, 5, 0]]
-WANDERERS = [{"who": "guide", "size": 1.0, "needs": 0, "pace": 0, "way": [[8.8, 44.5]]},
+WANDERERS = [{"who": "guide", "size": 1.0, "needs": 0, "pace": 0, "way": [[14.4, 47.5]]},
              {"who": "boy", "size": 0.72, "needs": 1, "pace": 3.0, "way": [[9, 36], [8, 27], [12, 26.5], [9.5, 33]]},
              {"who": "girl", "size": 0.68, "needs": 2, "pace": 3.2, "way": [[7.5, 28], [9.5, 37], [6.5, 33.5]]},
              {"who": "baker", "size": 0.98, "needs": 3, "pace": 1.3, "way": [[10.8, 29.5], [7.8, 26], [4.5, 18], [8, 24]]},
@@ -79,6 +79,7 @@ PATHS = [
     [(-42.5, 48.5), (-43.5, 51.5), (-45, 53.2)],
     [(14, -31.5), (20, -37), (25, -44)],
     [(12, 46), (24, 41), (33, 33), (33, 24)],
+    [(6, -32.5), (6, -38), (3, -43)],
 ]
 STREAMS = [
     ("spring", "terraces", [(-6, -30), (-11, -29.8), (-16, -25), (-24, -17), (-30, -13), (-34, -8)]),
@@ -207,7 +208,7 @@ for k, (sx, sz, _) in SITES.items():
     taken.append((sx, sz, {"lift": 5.5, "bath": 8.5, "orchard": 7}.get(k, RADII[k] * 0.75 + 0.5)))
 for k, fx, fz, fw, fd in FLAT:  # beds, and room for the view onto them
     taken += [(fx + i * fw * 0.6, fz + j, 3.6) for i in (-1, 0, 1) for j in (-1.5, 1.5, 6.0)]
-taken += [(39, 19, 5.0), (39, 24, 4.0), (28, -5, 4.0)] + [(x, z, 2.0) for _, x, z in WONDERS] + [(v[1], v[2], 1.6) for v in VILLAGE] + [(15, 43, 1.5), (18, 41, 1.5), (12, 40, 3.0)]
+taken += [(14.4, 47.5, 3.0), (46, 16, 5.0), (46, 11, 3.5), (39, 19, 5.0), (39, 24, 4.0), (28, -5, 4.0)] + [(x, z, 2.0) for _, x, z in WONDERS] + [(v[1], v[2], 1.6) for v in VILLAGE] + [(15, 43, 1.5), (18, 41, 1.5), (12, 40, 3.0)]
 taken += [(x, z, 3.8) for x, z, _, _ in HOUSES] + [(x, z, 2.5) for x, z in ITEMS.values()] + [(x, z, 3.0) for x, z in CARVINGS]
 
 

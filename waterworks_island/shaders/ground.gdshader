@@ -38,7 +38,7 @@ void fragment() {
 	vec3 c = mix(dry, lush, g);
 	c = mix(c, c * vec3(0.86, 0.9, 0.95), smoothstep(7.0, 16.0, at.y) * 0.6);
 	c = mix(sand, c, smoothstep(1.35, 2.4, at.y + n * 0.8 - 0.4));
-	c = mix(c, mix(vec3(0.89, 0.75, 0.52), vec3(0.79, 0.62, 0.41), fine), smoothstep(0.3, 0.75, wear + (fine - 0.5) * 0.3));
+	c = mix(c, mix(mix(vec3(0.89, 0.75, 0.52), vec3(0.79, 0.62, 0.41), fine), tone_dry * 1.12, 0.42), smoothstep(0.3, 0.75, wear + (fine - 0.5) * 0.3));
 	float band = sin(at.y * 3.4 + noise(at.xz * 0.3) * 5.0) * 0.5 + 0.5;
 	vec3 rock = mix(vec3(0.70, 0.50, 0.39), vec3(0.51, 0.36, 0.33), band * 0.7 + noise(vec2(at.x + at.z, at.y * 2.0)) * 0.4);
 	rock = mix(rock, vec3(0.80, 0.66, 0.52), smoothstep(12.0, 22.0, at.y) * 0.7);
