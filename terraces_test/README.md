@@ -3,9 +3,24 @@
 Two small tests for a better first island, kept apart from `waterworks_island`.
 
 - `puzzles/`: four water-sharing puzzles in plain shapes (one page, three.js). Serve the folder and open `index.html`.
-- `walk/`: a Godot 4.8 walk with hand-made animation, recorded sound and kit scenery. `T` switches to the current
-  game's movement and sound. Checks: `godot --headless --fixed-fps 60 --path walk tests/route.tscn`,
-  pictures: `tests/shots.tscn`, foot speeds: `tests/pace.gd`. Browser copy: `walk/build_web.sh`.
+- `walk/`: the playable Terraces in Godot 4.8. She walks up from the beach, the camera glides into a close-up of the
+  fields, and the island changes after each sub-level. `T` switches to the current game's movement and sound.
+  Browser copy: `walk/build_web.sh`.
+
+## Sub-levels
+
+`walk/data/sublevels.json` lists them in the order they are played. The close-up builds itself from an entry (who farms
+there, how many fields, how much water, how wide the log is, what they say), so adding or moving one needs no new scene.
+What the island looks like after each one is in `island()` in `walk/scripts/walk.gd`.
+
+## Checks
+
+From `walk/`, with Godot as `godot`:
+
+- `godot --headless --path . -s tests/puzzles.gd`: every sub-level can be solved
+- `godot --headless --fixed-fps 30 --path . tests/play.tscn`: plays it all, with wrong and right answers
+- `godot --headless --fixed-fps 60 --path . tests/route.tscn`: the walk, the camera and the footsteps
+- `tests/shots.tscn` takes pictures, `tests/pace.gd` measures foot speeds
 
 ## Files that are not in this repository
 

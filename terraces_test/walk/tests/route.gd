@@ -49,9 +49,6 @@ func _ready() -> void:
 		print(pace[1], " steps in 4 s: ", walked[0])
 		if walked[0] < 5: bad += 1
 	w.script_move = Vector3(0, 0, 1)
-	w._open_gate()
-	for i in 60 * 10: await get_tree().process_frame
-	print("fields watered ", w._hill.get_shader_parameter("watered"), ", crops ", w._crops.size(), " dry ", w._crops[0].get_shader_parameter("dry"))
 	w._jump_now()
 	for i in 90: await get_tree().process_frame
 	print("landed ", w.her.grounded, "  problems ", bad)

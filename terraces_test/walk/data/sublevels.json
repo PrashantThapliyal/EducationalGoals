@@ -1,0 +1,52 @@
+{
+  "help": {
+    "how to add one": "Add an entry to a place's list. The order in the list is the order of play. Then run tests/puzzles.gd, which checks that every entry can be solved.",
+    "stream": "strands of water that arrive; each open notch lets one through",
+    "log": "notches that can be cut on each side",
+    "sides": "who farms there and how many fields they have, from left to right",
+    "before": "the log as they find it, shown while they explain; leave it out if there is none",
+    "start": "notches already open when the player begins; leave it out for a fresh log",
+    "harvest": "how tall the crops can get when it is fair, 0 to 1; leave it out for full height",
+    "crops": "how well each side's crops are growing at the start, 0 to 1; leave it out if they follow from the log"
+  },
+  "terraces": [
+    {
+      "id": "share", "title": "A fair share", "stream": 5, "log": 4,
+      "sides": [["Ines", 2], ["Rosa", 3]],
+      "before": {"log": 4, "open": [3, 3]},
+      "intro": [["Ines", "My 2 fields are drowning. Look at them!"], ["Rosa", "And my 3 are cracked and dry. We share one stream, but the old log gives each side the same."]],
+      "ask": "Here is a fresh log. Tap it to cut notches. Each notch lets one strand of water through, and 5 strands arrive.",
+      "ratio": "2 : 3", "note": "2 fields to 3 fields, 2 notches to 3",
+      "thanks": ["Rosa", "Every field got the same. That is fair."]
+    },
+    {
+      "id": "rains", "title": "The rains", "stream": 10, "log": 6,
+      "sides": [["Ines", 2], ["Rosa", 3]],
+      "before": {"log": 4, "open": [2, 3]},
+      "intro": [["Rosa", "The rains came. The stream is twice as big, and it pours over the log and onto the path."], ["Ines", "We need more notches. But keep it fair!"]],
+      "ask": "Here is a wider log. 10 strands arrive now, and each notch still lets only one through. Cut it so nothing spills and every field gets the same.",
+      "ratio": "4 : 6  =  2 : 3", "note": "More notches, same share",
+      "thanks": ["Ines", "Twice the water, and still fair."]
+    },
+    {
+      "id": "dry", "title": "The dry spell", "stream": 5, "log": 6,
+      "sides": [["Ines", 2], ["Rosa", 3]],
+      "start": [4, 6],
+      "crops": [0.8, 0.8],
+      "harvest": 0.85,
+      "intro": [["Rosa", "Now a dry spell. Only half the water is coming."], ["Ines", "Then this log must be wrong now. You had better cut it again."]],
+      "ask": "Is Ines right? Only 5 strands arrive now. Change the log, or leave it as it is. Then open the gate.",
+      "ratio": "2 : 3", "note": "Half the water, same share",
+      "thanks": ["Ines", "Less for everyone, but the same for each field. The log is about shares, not amounts."]
+    },
+    {
+      "id": "third", "title": "One more field", "stream": 12, "log": 6,
+      "sides": [["Bram", 1], ["Ines", 2], ["Rosa", 3]],
+      "crops": [0.15, 1.0, 1.0],
+      "intro": [["Bram", "I have planted 1 field on this side. May I share the stream too?"], ["Rosa", "Of course, if every field still gets the same."]],
+      "ask": "12 strands arrive. Cut the new log for all three.",
+      "ratio": "2 : 4 : 6  =  1 : 2 : 3", "note": "One share for each field",
+      "thanks": ["Bram", "My first green field. Thank you!"]
+    }
+  ]
+}

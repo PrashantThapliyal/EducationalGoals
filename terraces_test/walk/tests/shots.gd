@@ -15,13 +15,6 @@ func _ready() -> void:
 				go.call(p[1], p[2], p[3])
 				for i in 12: await get_tree().process_frame
 				await snap.call(p[0])
-		"gate":
-			go.call(0.0, -19.8, PI)
-			for i in 5: await get_tree().process_frame
-			w._open_gate()
-			for i in 6:
-				await get_tree().create_timer(1.6).timeout
-				await snap.call("gate%d" % i)
 		"old":
 			go.call(1.0, 0.0, PI)
 			w._switch()

@@ -7,9 +7,9 @@ const CELL := 0.75
 const PATH := [Vector2(-1, 33), Vector2(-3, 25), Vector2(2, 16), Vector2(5, 8), Vector2(1, 0), Vector2(-2, -7), Vector2(0, -14), Vector2(0, -20)]
 const STREAM := [Vector2(15, -60), Vector2(14, -40), Vector2(12, -29), Vector2(20, -20), Vector2(22, -9), Vector2(17, 4), Vector2(19, 16), Vector2(23, 42)]
 const FEED := [Vector2(12.5, -27.5), Vector2(6, -25.4), Vector2(0, -23.4)]
-const LEFT := [Vector2(-0.8, -22.6), Vector2(-4, -19.2), Vector2(-14, -18.6)]
+const LEFT := [Vector2(-0.8, -22.6), Vector2(-4, -19.2), Vector2(-19.6, -18.6)]
 const RIGHT := [Vector2(0.8, -22.6), Vector2(4, -19.2), Vector2(18, -18.6)]
-const FIELDS := [Rect2(-13.6, -17.8, 4.6, 6.6), Rect2(-8.4, -17.8, 4.6, 6.6), Rect2(2.8, -17.8, 4.6, 6.6), Rect2(8.0, -17.8, 4.6, 6.6), Rect2(13.2, -17.8, 4.6, 6.6)]
+const FIELDS := [Rect2(-19.4, -17.8, 4.6, 6.6), Rect2(-13.6, -17.8, 4.6, 6.6), Rect2(-8.4, -17.8, 4.6, 6.6), Rect2(2.8, -17.8, 4.6, 6.6), Rect2(8.0, -17.8, 4.6, 6.6), Rect2(13.2, -17.8, 4.6, 6.6)]
 const FLAT := [Vector3(-13, 3, 5.5), Vector3(-9.5, 14, 5.0), Vector3(11.5, -1, 5.0)]  # house places: x, z, radius
 
 var n := int(HALF * 2.0 / CELL) + 1
@@ -124,7 +124,7 @@ func mesh() -> ArrayMesh:
 			var p := Vector2(i * CELL - HALF, j * CELL - HALF)
 			v.append(Vector3(p.x, h[j * n + i], p.y))
 			nn.append(tilt(p))
-			c.append(Color(smoothstep(1.7, 0.8, away(p, path)), 1.0 if in_field(p, 0.2) else 0.0, smoothstep(3.2, 1.6, away(p, stream)), 1.0))
+			c.append(Color(smoothstep(1.7, 0.8, away(p, path)), 0.0, smoothstep(3.2, 1.6, away(p, stream)), 1.0))
 			if i < n - 1 and j < n - 1:
 				var k: int = j * n + i
 				ix.append_array([k, k + 1, k + n, k + 1, k + n + 1, k + n])
