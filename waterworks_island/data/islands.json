@@ -1,0 +1,11 @@
+{"islands": [
+{"id": "waterworks", "name": "Waterworks Island", "theme": "Ratios and percentages", "at": [-14, 13], "icon": "drop", "ready": true, "shape": "fountain"},
+{"id": "harvest", "name": "Harvest Isle", "theme": "Fractions", "at": [6, 15], "icon": "flower", "ready": false, "shape": "field"},
+{"id": "tidemark", "name": "Tidemark Rock", "theme": "Integers", "at": [22, 8], "icon": "minus", "ready": false, "shape": "peak"},
+{"id": "balance", "name": "Balance Isle", "theme": "Algebra", "at": [14, -3], "icon": "gear", "ready": false, "shape": "scales"},
+{"id": "mirror", "name": "Mirror Isle", "theme": "Geometry", "at": [-3, 1], "icon": "lens", "ready": false, "shape": "bridge"},
+{"id": "storehouse", "name": "Storehouse Isle", "theme": "Area and volume", "at": [-22, -3], "icon": "rock", "ready": false, "shape": "house"},
+{"id": "compass", "name": "Compass Isle", "theme": "Coordinates", "at": [-12, -15], "icon": "next", "ready": false, "shape": "obelisk"},
+{"id": "cloudwatch", "name": "Cloudwatch", "theme": "Statistics", "at": [6, -17], "icon": "sound", "ready": false, "shape": "tower"},
+{"id": "chance", "name": "Isle of Chance", "theme": "Probability", "at": [25, -13], "icon": "heart", "ready": false, "shape": "dice"}
+]}

@@ -362,7 +362,7 @@ func _paint_channels(m: MeshPaint) -> void:
 			var side: Vector2 = (p[1] - p[0]).normalized().orthogonal()
 			for i in lanes:
 				var off: Vector2 = side * (i - (lanes - 1) * 0.5) * 5.0 * k
-				Island._dashes(m, [p[0] + off, p[1] + off], _t * 62.0 + i * 11.0, 26, 9, 2.2, Color(Pal.WATER_LIGHT, 0.9))
+				m.dashes([p[0] + off, p[1] + off], _t * 62.0 + i * 11.0, 26, 9, 2.2, Color(Pal.WATER_LIGHT, 0.9))
 	# water that reaches a dead end soaks away
 	for c: Vector2i in net.flow:
 		if c != net.source and net.outs(c).is_empty() and not net.basins.has(c):

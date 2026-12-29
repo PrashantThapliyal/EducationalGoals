@@ -91,6 +91,10 @@ func dig() -> void:
 	_play(_dig, randf_range(0.85, 1.15), -5.0)
 
 
+func step() -> void:
+	_play(_dig, randf_range(1.3, 1.6), -17.0)
+
+
 func nope() -> void:
 	_play(_pluck, 0.5, -14.0)
 

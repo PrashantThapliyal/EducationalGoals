@@ -197,7 +197,7 @@ func _paint_tower(m: MeshPaint) -> void:
 	var h: float = lift.height(_played)
 	var plate: Vector2 = foot + Vector2(0, -h * _step())
 	m.line(foot + Vector2(0, -top), plate + Vector2(0, -52), 2.4, Pal.INK)
-	Prop.boat(m, plate + Vector2(0, -4), 1.18, Pal.TERRACOTTA)
+	Figure.boat(m, plate + Vector2(0, -4), 1.18, Pal.TERRACOTTA)
 	m.quad(plate + Vector2(-46, 0), plate + Vector2(46, 0), plate + Vector2(46, 9), plate + Vector2(-46, 9), wood.lightened(0.3), wood)
 	if busy:
 		m.glow(plate + Vector2(20, -20), Vector2(130, 100), Color(1, 0.9, 0.5, 0.35))

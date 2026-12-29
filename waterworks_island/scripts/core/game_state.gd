@@ -1,22 +1,31 @@
 extends Node
-## Progress, saved after every change.
+## Progress, saved after every change. The first playthrough is the "story" run; finishing it opens
+## four difficulty runs, each with its own puzzles and its own record.
 
 signal changed
 
-const SAVE_PATH := "user://waterworks_save.json"
+const SAVE_PATH := "user://waterworks_save_2.json"
+const LEVELS: Array[String] = ["easy", "normal", "hard", "extreme"]
 
+var run: String = "story"        # story, easy, normal, hard or extreme
+var runs: Dictionary = {}        # run -> {site id -> stages finished}
 var items: Array = []
-var progress: Dictionary = {}  # site id -> stages finished
+var carvings: Array = []         # indexes of carved stones found
 var garden: Dictionary = {}
-var ending_seen := false
+var started := false
 var sites: Dictionary = {}
 var island: Dictionary = {}
+var islands: Array = []
+var carved: Array = []
 var persist := true
 
 
 func _ready() -> void:
 	island = read_json("res://data/island.json")
-	for s: Dictionary in read_json("res://data/sites.json")["sites"]:
+	islands = read_json("res://data/islands.json")["islands"]
+	var data: Dictionary = read_json("res://data/sites.json")
+	carved = data["carvings"]
+	for s: Dictionary in data["sites"]:
 		sites[s["id"]] = s
 	_load()
 
@@ -26,12 +35,69 @@ static func read_json(path: String) -> Dictionary:
 	return parsed if parsed is Dictionary else {}
 
 
+# --- islands and difficulty ----------------------------------------------------
+
+## True once the first playthrough of the island is over.
+func finished(id: String = "waterworks") -> bool:
+	return id == "waterworks" and run_done("story")
+
+
+## Every island that can be played yet has been finished once.
+func game_finished() -> bool:
+	return islands.all(func(i: Dictionary) -> bool: return not i["ready"] or finished(i["id"]))
+
+
+## During the first playthrough islands open one after another; afterwards all of them are open.
+func unlocked(id: String) -> bool:
+	if game_finished():
+		return true
+	for i: Dictionary in islands:
+		if i["id"] == id:
+			return true
+		if not finished(i["id"]):
+			return false
+	return false
+
+
+func run_done(which: String) -> bool:
+	for id: String in sites:
+		var n: int = stages_in(id, which).size()
+		if n > 0 and int((runs.get(which, {}) as Dictionary).get(id, 0)) < n:
+			return false
+	return true
+
+
+func run_share(which: String) -> float:
+	var all: int = 0
+	var got: int = 0
+	for id: String in sites:
+		var n: int = stages_in(id, which).size()
+		all += n
+		got += mini(n, int((runs.get(which, {}) as Dictionary).get(id, 0)))
+	return float(got) / maxi(all, 1)
+
+
+## Begins or continues a run. A finished run starts again from a dry island.
+func start_run(which: String) -> void:
+	run = which
+	if which != "story" and run_done(which):
+		runs[which] = {}
+	started = true
+	save()
+
+
+# --- places ----------------------------------------------------------------------
+
+func stages_in(id: String, which: String) -> Array:
+	return (sites[id].get("runs", {}) as Dictionary).get(which, [])
+
+
 func stages(id: String) -> Array:
-	return sites[id].get("stages", [])
+	return stages_in(id, run)
 
 
 func done(id: String) -> int:
-	return int(progress.get(id, 0))
+	return int((runs.get(run, {}) as Dictionary).get(id, 0))
 
 
 func restored(id: String) -> bool:
@@ -39,7 +105,10 @@ func restored(id: String) -> bool:
 
 
 ## What still stands in the way of a site: "" (open), "item" or "site".
+## In the difficulty runs every place is open from the start.
 func locked_by(id: String) -> String:
+	if run != "story":
+		return ""
 	for s: String in sites[id].get("after", []):
 		if not restored(s):
 			return "site"
@@ -48,7 +117,8 @@ func locked_by(id: String) -> String:
 
 
 func finish_stage(id: String, stage: int) -> void:
-	progress[id] = maxi(done(id), stage + 1)
+	var r: Dictionary = runs.get_or_add(run, {})
+	r[id] = maxi(done(id), stage + 1)
 	save()
 
 
@@ -58,27 +128,32 @@ func add_item(id: String) -> void:
 	save()
 
 
-## The magnifying lens (numbers on channels) arrives once fractions have been felt.
+func find_carving(i: int) -> void:
+	if not carvings.has(i):
+		carvings.append(i)
+	save()
+
+
+## The magnifying lens (numbers on channels) arrives once shares have been felt.
 func has_lens() -> bool:
-	return done("terraces") >= 1
+	return run != "story" or done("terraces") >= 1
 
 
 func all_restored() -> bool:
-	for id: String in sites:
-		if not stages(id).is_empty() and not restored(id):
-			return false
-	return true
+	return run_done(run)
 
 
 func has_progress() -> bool:
-	return not items.is_empty() or not progress.is_empty()
+	return started
 
 
 func reset() -> void:
+	run = "story"
+	runs = {}
 	items = []
-	progress = {}
+	carvings = []
 	garden = {}
-	ending_seen = false
+	started = false
 	save()
 
 
@@ -88,14 +163,16 @@ func save() -> void:
 		return
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if f:
-		f.store_string(JSON.stringify({"items": items, "progress": progress, "garden": garden, "ending_seen": ending_seen}))
+		f.store_string(JSON.stringify({"run": run, "runs": runs, "items": items, "carvings": carvings, "garden": garden, "started": started}))
 
 
 func _load() -> void:
 	if not FileAccess.file_exists(SAVE_PATH):
 		return
 	var d: Dictionary = read_json(SAVE_PATH)
+	run = d.get("run", "story")
+	runs = d.get("runs", {})
 	items = d.get("items", [])
-	progress = d.get("progress", {})
+	carvings = (d.get("carvings", []) as Array).map(func(i: float) -> int: return int(i))
 	garden = d.get("garden", {})
-	ending_seen = d.get("ending_seen", false)
+	started = d.get("started", false)

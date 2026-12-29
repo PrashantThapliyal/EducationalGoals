@@ -128,6 +128,20 @@ func rounded(r: Rect2, radius: float, top: Color, bottom: Color = Color(0, 0, 0,
 	poly_grad(p, cols)
 
 
+## Moving highlights that show which way water runs.
+func dashes(p: PackedVector2Array, offset: float, gap: float, length: float, w: float, c: Color) -> void:
+	var walked: float = 0.0
+	for i in p.size() - 1:
+		var d: float = p[i].distance_to(p[i + 1])
+		if d < 0.01:
+			continue
+		var s: float = fposmod(offset - walked, gap)
+		while s < d:
+			line(p[i].lerp(p[i + 1], s / d), p[i].lerp(p[i + 1], minf(1.0, (s + length) / d)), w, c)
+			s += gap
+		walked += d
+
+
 func flush(to: CanvasItem) -> void:
 	if not _idx.is_empty():
 		RenderingServer.canvas_item_add_triangle_array(to.get_canvas_item(), _idx, _pts, _cols)
