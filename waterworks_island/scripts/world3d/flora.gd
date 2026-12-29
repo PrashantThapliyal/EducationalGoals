@@ -2,7 +2,7 @@ class_name Flora
 extends RefCounted
 ## How plants and stones are placed: how many shapes each kind has, how wide its trunk is for walking round.
 
-const VARIANTS: Dictionary = {"tree": 3, "palm": 2, "pine": 2, "cypress": 1, "bush": 2, "rock": 3, "fruit_tree": 1, "shell": 1}
+const VARIANTS: Dictionary = {"tree": 3, "palm": 2, "pine": 2, "cypress": 1, "bush": 2, "rock": 3, "fruit_tree": 1, "shell": 1, "lavender": 1, "agave": 1}
 const TRUNK_RADIUS: Dictionary = {"tree": 0.45, "palm": 0.35, "pine": 0.4, "cypress": 0.5, "rock": 0.95, "fruit_tree": 0.4}
 
 

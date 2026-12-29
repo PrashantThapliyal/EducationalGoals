@@ -3,6 +3,7 @@ extends Control
 ## Round picture button.
 
 signal pressed
+signal went_down
 
 var icon: String = "close": set = _set_icon
 var tint: Color = Pal.PAPER
@@ -45,6 +46,7 @@ func _gui_input(e: InputEvent) -> void:
 		accept_event()
 		if e.pressed:
 			_down = true
+			went_down.emit()
 		elif _down:
 			_down = false
 			Sfx.drop(1.3)

@@ -3,13 +3,13 @@ extends AssetSource
 ## name, so keep the names: hips, chest, head, thigh, shin, foot, arm, fore, eye and brow with _l and _r,
 ## skirt_front, skirt_back, and the hanging chains braid_0.. and scarf_l_0.. Colours are in Figure.LOOKS.
 
-const LOOKS_ORDER: Array[String] = ["player", "spring", "terraces", "orchard", "bath", "lift", "lighthouse"]
+const LOOKS_ORDER: Array[String] = ["player", "spring", "terraces", "orchard", "bath", "lift", "lighthouse", "guide", "boy", "girl", "baker", "sailor"]
 
 var _look: Dictionary
 
 
 func names() -> Array[String]:
-	return ["person_player", "person_spring", "person_terraces", "person_orchard", "person_bath", "person_lift", "person_lighthouse"]
+	return ["person_player", "person_spring", "person_terraces", "person_orchard", "person_bath", "person_lift", "person_lighthouse", "person_guide", "person_boy", "person_girl", "person_baker", "person_sailor"]
 
 
 func build() -> void:

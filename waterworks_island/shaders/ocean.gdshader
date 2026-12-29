@@ -8,7 +8,7 @@ uniform float half_size = 88.0;
 uniform float dusk = 0.0;
 uniform vec2 origin = vec2(0.0);
 uniform float reach = 420.0;  // where the sea melts into the sky
-uniform vec3 far_color = vec3(0.62, 0.83, 0.85);
+uniform vec3 far_color = vec3(0.70, 0.88, 0.88);  // the colour of the sky at the horizon
 
 varying vec3 at;
 
@@ -40,8 +40,8 @@ void fragment() {
 	float foam = smoothstep(0.42, 0.05, depth + (ripple - 0.5) * 0.35) + smoothstep(0.8, 0.95, wave) * smoothstep(1.5, 0.3, depth) * 0.6;
 	c = mix(c, vec3(0.97, 1.0, 0.96), clamp(foam, 0.0, 1.0) * 0.9);
 	vec3 v = normalize(CAMERA_POSITION_WORLD - at);
+	c = mix(c, c * vec3(0.42, 0.36, 0.60), dusk);
 	c = mix(c, far_color, pow(1.0 - clamp(v.y, 0.0, 1.0), 4.0) * 0.5);
-	c = mix(c, far_color, smoothstep(reach * 0.35, reach, far));
-	c = mix(c, c * vec3(0.30, 0.30, 0.55), dusk);
+	c = mix(c, far_color, smoothstep(reach * 0.3, reach * 0.92, far));
 	ALBEDO = c;
 }

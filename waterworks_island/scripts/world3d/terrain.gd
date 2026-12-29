@@ -12,6 +12,7 @@ var half: float
 var heights := PackedFloat32Array()
 var wear := PackedByteArray()
 var decks: Array[Dictionary] = []    # {from, to, h, w}: jetty and bridge
+var beds: Dictionary = {}       # raised beds to walk on: id -> {"at", "half", "h"}
 var solids: Array[Vector3] = []      # x, z, radius
 var _grid := AStarGrid2D.new()
 var _buckets: Dictionary = {}
@@ -45,6 +46,10 @@ func ground(x: float, z: float) -> float:
 ## Height underfoot, counting decks. `feet` keeps someone under a bridge under it.
 func floor_at(p: Vector2, feet: float = 99.0) -> float:
 	var h: float = ground(p.x, p.y)
+	for b: Dictionary in beds.values():
+		var off: Vector2 = (p - (b["at"] as Vector2)).abs() - (b["half"] as Vector2)
+		if off.x < 0.0 and off.y < 0.0 and feet > b["h"] - 0.7:
+			h = maxf(h, b["h"])
 	for d in decks:
 		var q: Vector2 = Geometry2D.get_closest_point_to_segment(p, d["from"], d["to"])
 		if p.distance_to(q) < d["w"] and d["h"] > h and feet > d["h"] - 0.7:

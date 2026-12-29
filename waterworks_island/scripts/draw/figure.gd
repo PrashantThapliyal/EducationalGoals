@@ -10,6 +10,11 @@ const LOOKS: Dictionary = {
 	"bath": {"skin": "945c3d", "hair": "231a22", "tunic": "e8ddcb", "legs": "a98a6d", "scarf": "3f9fe0", "style": "short"},
 	"lift": {"skin": "7a4a33", "hair": "1f181c", "tunic": "2f6f86", "legs": "2f3444", "scarf": "e9b04a", "style": "cap"},
 	"lighthouse": {"skin": "bd7f58", "hair": "a39a96", "tunic": "7a4a75", "legs": "3c2f44", "scarf": "e6dccb", "style": "bun"},
+	"guide": {"skin": "9a6140", "hair": "3a2620", "tunic": "c9b48a", "legs": "5a4a56", "scarf": "5d8f6a", "style": "hat"},
+	"boy": {"skin": "a8693f", "hair": "2a1c1c", "tunic": "5b8fc0", "legs": "7a5a40", "scarf": "e9c46a", "style": "short"},
+	"girl": {"skin": "c48a5f", "hair": "4a2a20", "tunic": "e07a5f", "legs": "4a4a66", "scarf": "f4efe2", "style": "bun"},
+	"baker": {"skin": "7f4e35", "hair": "261a1c", "tunic": "f0e6d2", "legs": "6a5548", "scarf": "d9553c", "style": "cap"},
+	"sailor": {"skin": "b27950", "hair": "c9c2ba", "tunic": "39597a", "legs": "2f3444", "scarf": "f4efe2", "style": "beard"},
 }
 
 var look: String = "player"

@@ -20,9 +20,5 @@ func build() -> void:
 		var a: float = i / 6.0 * 1.15
 		dome.append(Vector2(cos(a) * 4.8, 0.45 + sin(a) * 2.6))
 	k.lathe(Vector3(0, 3.8, 0), dome, Color("3f8f98"), 28, Color("67bdb6"))
-	for side: float in [-1.0, 1.0]:
-		k.at = Transform3D(Basis(Vector3.UP, 0.0), Vector3(side * 1.6, 0.2, 4.0))
-		k.lathe(Vector3.ZERO, [Vector2(0.25, 0), Vector2(0.55, 0.5), Vector2(0.45, 1.0), Vector2(0.25, 1.2), Vector2(0.36, 1.35)], Pal.HOT if side < 0 else Pal.COLD, 14)
-	k.at = Transform3D.IDENTITY
 	for i in 6:
 		mark("steam%d" % i, Vector3(cos(i * 2.1) * 1.6, 1, sin(i * 2.1) * 1.6))

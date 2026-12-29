@@ -1,14 +1,16 @@
 class_name PuzzleView
 extends Control
-## Shared frame for every puzzle: a backdrop that lets the island show through, buttons, stage beads, and the moment after
-## solving when the picture is joined by its notation. Each kind of puzzle fills in the rest.
+## Shared frame for every puzzle. The puzzle itself is on the island: this only adds buttons, stage beads, hints, and the
+## moment after solving when what happened is joined by its notation. Each kind of puzzle fills in the rest.
 
 signal stage_done(stage: int)
 signal finished
 signal closed
+signal handed_on(stage: int)      # the next stage is another kind of puzzle
 
 const DESIGN := Vector2(1280, 720)
 
+var island: Island
 var site: Dictionary
 var stages: Array = []
 var hint_step: int = 0          # hints asked for in this stage: the first is gentle, later ones show more
@@ -23,7 +25,6 @@ var _age: float = 0.0            # time on this stage
 var _buttons: Dictionary = {}
 var _reveal: float = 0.0
 var _reveal_line: Array = []
-var _jolt := Vector2.ZERO
 
 
 func setup(data: Dictionary, first_stage: int, list: Array = []) -> void:
@@ -79,12 +80,15 @@ func _process(delta: float) -> void:
 	if _buttons.has("hint"):  # after a while the hint button makes itself seen, no more than that
 		_buttons["hint"].on = not busy and _age > 40.0 and show_hint <= 0.0 and fmod(_age, 1.6) < 0.8
 	_animate(delta)
-	# Step the scene back while the card is up, so picture and notation are seen together.
+	# Lift the scene while the card is up, so picture and notation are seen together.
 	var back: float = smoothstep(0.0, 1.0, _reveal)
-	_board.position = size * 0.5 + _jolt + Vector2(0, -104) * back
-	_board.scale = Vector2.ONE * (1.0 - 0.4 * back)
+	island.camera.v_offset = -0.9 * back
 	_board.queue_redraw()
 	_top.queue_redraw()
+
+
+func kind_of(i: int) -> String:
+	return stages[i].get("kind", site["kind"])
 
 
 func level() -> Dictionary:
@@ -97,7 +101,7 @@ func solved() -> void:
 	busy = true
 	stage_done.emit(stage)
 	Sfx.fanfare()
-	await get_tree().create_timer(1.5).timeout
+	await get_tree().create_timer(1.9).timeout
 	_reveal_line = level()["reveal"]
 	_buttons["next"].visible = true
 
@@ -107,6 +111,9 @@ func _advance() -> void:
 	_reveal_line = []
 	if stage + 1 >= stages.size():
 		finished.emit()
+		return
+	if kind_of(stage + 1) != kind_of(stage):
+		handed_on.emit(stage + 1)
 		return
 	stage += 1
 	busy = false
@@ -137,12 +144,28 @@ func _paint_top() -> void:
 	Pal.centered(_top, Pal.TITLE, site["name"], Vector2(0, -size.y * 0.5 + 48), 34, Pal.PAPER)
 
 
-## Deep, warm backdrop with a pool of light where the work happens.
+## A little shade behind the title and buttons; the island itself is the board.
 func _draw() -> void:
 	var m := MeshPaint.new()
-	m.quad(Vector2.ZERO, Vector2(size.x, 0), size, Vector2(0, size.y), Color(Color("1c5b69"), 0.84), Color(Color("2d2140"), 0.93), 0.0)
-	m.glow(size * Vector2(0.42, 0.42), size * Vector2(0.62, 0.72), Color(0.42, 0.82, 0.72, 0.4), 40)
+	m.quad(Vector2.ZERO, Vector2(size.x, 0), Vector2(size.x, 150), Vector2(0, 150), Color(0.05, 0.16, 0.24, 0.62), Color(0.05, 0.16, 0.24, 0.0), 0.0)
 	m.flush(self)
+
+
+## Where a point of the island is on the screen.
+func px(p: Vector3) -> Vector2:
+	return Vector2(-9999, -9999) if island.camera.is_position_behind(p) else island.camera.unproject_position(p)
+
+
+## How many pixels one metre takes up there.
+func metre(p: Vector3) -> float:
+	return px(p).distance_to(px(p + island.camera.global_basis.x))
+
+
+## What a screen point hits on a level plane.
+func on_plane(at: Vector2, y: float) -> Vector3:
+	var o: Vector3 = island.camera.project_ray_origin(at)
+	var d: Vector3 = island.camera.project_ray_normal(at)
+	return o + d * ((y - o.y) / d.y) if absf(d.y) > 0.001 else o
 
 
 static func ghost_hand(m: MeshPaint, at: Vector2) -> void:
@@ -156,7 +179,16 @@ func ask_hint(seconds: float) -> void:
 	_age = 0.0
 
 
+func _exit_tree() -> void:
+	island.camera.v_offset = 0.0
+	_leave()
+
+
 ## The parts each puzzle supplies.
+func _leave() -> void:
+	pass
+
+
 func _tools() -> Array[String]:
 	return ["reset", "hint"]
 

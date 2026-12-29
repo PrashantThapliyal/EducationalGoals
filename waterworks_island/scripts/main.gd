@@ -33,7 +33,16 @@ func _ready() -> void:
 	_build_home()
 	_build_hud()
 	_banner = _text(46, Pal.TITLE)
-	_banner.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	var plate := StyleBoxFlat.new()  # names stay readable over bright scenery
+	plate.bg_color = Color(0.05, 0.17, 0.25, 0.72)
+	plate.set_corner_radius_all(30)
+	plate.content_margin_left = 44
+	plate.content_margin_right = 44
+	plate.content_margin_top = 4
+	plate.content_margin_bottom = 8
+	_banner.add_theme_stylebox_override("normal", plate)
+	_banner.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_banner.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_banner.offset_top = 96
 	_banner.modulate.a = 0.0
 	_ui.add_child(_banner)
@@ -236,7 +245,7 @@ func _build_hud() -> void:
 	_jump.offset_right = -40
 	_jump.offset_bottom = -40
 	_jump.visible = DisplayServer.is_touchscreen_available()
-	_jump.pressed.connect(func() -> void: island.jump())
+	_jump.went_down.connect(func() -> void: island.jump())
 	var bag := Control.new()
 	bag.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bag.draw.connect(func() -> void:
@@ -250,7 +259,7 @@ func _build_hud() -> void:
 	GameState.changed.connect(bag.queue_redraw)
 	_hud.add_child(bag)
 	_keys = _text(25, Pal.BODY)
-	_keys.text = "Click to walk, or use W A S D        Drag to look around        Space to jump"
+	_keys.text = "Click to walk, or use W A S D        Drag to look around        Hold Space to jump higher"
 	if DisplayServer.is_touchscreen_available():
 		_keys.text = "Tap to walk        Drag to look around"
 	_keys.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
@@ -281,6 +290,7 @@ func _process(delta: float) -> void:
 		var p: Vector2 = island.on_screen(island.player.position + Vector3(0, 2.15, 0))
 		if p.is_finite():
 			_enter.position = p + Vector2(-34, -76 + sin(_t * 3.0) * 4.0)
+	island.jump_held = Input.is_physical_key_pressed(KEY_SPACE) or _jump._down
 	if puzzle == null:
 		var wet: float = 0.0
 		for id: String in island.bloom:
@@ -288,7 +298,7 @@ func _process(delta: float) -> void:
 		Sfx.water_level(0.12 + wet * 0.5)
 
 
-## Thought bubbles over people, and pointers at the screen edge toward anything to do next.
+## Thought bubbles over people who are near. Everything else that guides her is out on the island.
 func _draw_signs() -> void:
 	if island == null or not island.active:
 		return
@@ -300,36 +310,11 @@ func _draw_signs() -> void:
 		var mended: bool = GameState.restored(id)
 		var who: Person = island.people[id]
 		var far: float = who.position.distance_to(island.player.position)
-		if lock == "site" or far > 26.0 or (mended and far > 6.0):
+		if lock == "site" or far > 11.0 or (mended and far > 6.0):
 			continue
 		var at: Vector2 = island.on_screen(who.position + Vector3(0, 2.05, 0))
 		if at.is_finite() and view.grow(-20).has_point(at):
 			Figure.bubble(m, at + Vector2(0, -20), "heart" if mended else (GameState.sites[id]["item"] if lock == "item" else "drop"), _t)
-	for id: String in GameState.sites:
-		var lock: String = GameState.locked_by(id)
-		if lock == "site" or GameState.stages(id).is_empty() or GameState.restored(id):
-			continue
-		var icon: String = GameState.sites[id]["item"] if lock == "item" else "drop"
-		var goal: Vector3 = island.above(icon if lock == "item" else id, 2.4)
-		var p: Vector2 = island.on_screen(goal)
-		var ahead: bool = p.is_finite()
-		if not ahead:
-			p = view.get_center() - (island.camera.unproject_position(goal) - view.get_center()).normalized() * 3000.0
-			p.y = maxf(p.y, view.size.y * 0.75)
-		var steps: float = Vector2(goal.x, goal.z).distance_to(island.pos)
-		if ahead and view.grow(-20).has_point(p) and steps < 20.0:
-			continue
-		var edge: Vector2 = p.clamp(room.position, room.end)
-		if edge.y < 110 and (edge.x < 330 or edge.x > view.size.x - 180):
-			edge.y = 118
-		var d: Vector2 = p - edge
-		var shrink: float = 0.85 if d.length() < 1.0 else 1.0
-		m.glow(edge + Vector2(0, 4), Vector2(34, 32) * shrink, Color(0.1, 0, 0.15, 0.4))
-		var way: Vector2 = Vector2.DOWN if d.length() < 1.0 else d.normalized()
-		m.poly([edge + way * 36 * shrink, edge + way.orthogonal() * 13 + way * 16, edge - way.orthogonal() * 13 + way * 16], Pal.BRASS)
-		m.ellipse(edge, Vector2(23, 23) * shrink, Pal.BRASS)
-		m.ellipse(edge, Vector2(20, 20) * shrink, Pal.PAPER, Pal.PAPER_LOW)
-		Icons.draw(m, icon, edge, 11 * shrink)
 	m.flush(_signs)
 
 
@@ -394,9 +379,13 @@ func open_site(id: String) -> void:
 		return
 	var data: Dictionary = GameState.sites[id]
 	var list: Array = GameState.stages(id)
-	puzzle = PUZZLES[data["kind"]].new()
-	puzzle.setup(data, GameState.done(id) if GameState.done(id) < list.size() else 0, list)
-	var first_time: bool = not GameState.restored(id)
+	_work_on(id, data, list, GameState.done(id) if GameState.done(id) < list.size() else 0, not GameState.restored(id))
+
+
+func _work_on(id: String, data: Dictionary, list: Array, stage: int, first_time: bool) -> void:
+	puzzle = PUZZLES[list[stage].get("kind", data["kind"]) if not list.is_empty() else data["kind"]].new()
+	puzzle.island = island
+	puzzle.setup(data, stage, list)
 	puzzle.stage_done.connect(func(s: int) -> void: GameState.finish_stage(id, s))
 	puzzle.closed.connect(_close_puzzle)
 	puzzle.finished.connect(func() -> void:
@@ -404,8 +393,11 @@ func open_site(id: String) -> void:
 		if first_time:
 			_mend(id))
 	island.active = false
-	island.player.pose = "kneel"
-	island.focus(id)
+	puzzle.handed_on.connect(func(next: int) -> void:
+		var old: PuzzleView = puzzle
+		_ui.remove_child(old)
+		old.queue_free()
+		_work_on(id, data, list, next, first_time))
 	_hud.visible = false
 	puzzle.modulate.a = 0.0
 	_ui.add_child(puzzle)
@@ -413,8 +405,11 @@ func open_site(id: String) -> void:
 
 
 func _close_puzzle() -> void:
+	_ui.remove_child(puzzle)
 	puzzle.queue_free()
 	puzzle = null
+	island.errand = Vector3.INF
+	island.carrier = null
 	_hud.visible = true
 	island.player.pose = ""
 	island.active = true

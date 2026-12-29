@@ -11,6 +11,7 @@ const ANKLE := 0.075
 var speed: float = 0.0          # metres per second over the ground
 var grounded := true
 var fall: float = 0.0           # vertical speed while in the air
+var brake: float = 0.0          # 0 to 1 while skidding to a stop
 var lean: float = 0.0           # turning lean
 var pose: String = ""           # "", kneel, cheer, wave, sit, row
 var mood: float = 1.0
@@ -146,6 +147,9 @@ func _process(delta: float) -> void:
 	var wave: float = _ease_pose("wave", delta)
 	var sit: float = maxf(_ease_pose("sit", delta), _ease_pose("row", delta))
 	var row: float = _ease_pose("row", delta)
+	var shade: float = _ease_pose("shade", delta)
+	var point: float = _ease_pose("point", delta)
+	var shiver: float = _ease_pose("shiver", delta)
 	var hop: float = absf(sin(_t * 8.0)) * cheer
 	var squash: float = sin(_land * PI) * 0.16
 
@@ -197,7 +201,7 @@ func _process(delta: float) -> void:
 	var swing: float = -cos(_phase * TAU)
 	_hips.position = Vector3(cos(_phase * TAU) * 0.018 * moving + sin(_t * 0.7) * 0.012 * (1.0 - moving), hip_y, lerpf(0.0, -0.05, kneel))
 	var stroke: float = sin(_t * 2.4)
-	var forward: float = (0.05 * moving + 0.24 * _run) * (1.0 - _air * 0.6) + 0.3 * kneel + squash * 1.2 + row * 0.28 * stroke
+	var forward: float = (0.05 * moving + 0.24 * _run) * (1.0 - _air * 0.6) + 0.3 * kneel + squash * 1.2 + row * 0.28 * stroke - brake * 0.42 + shiver * 0.18
 	_hips.rotation = Vector3(forward * 0.45, -swing * 0.13 * moving, -lean * 0.45)
 	_chest.rotation = Vector3(forward * 0.55 + sin(_t * 1.9) * 0.012, swing * (0.2 + 0.12 * _run) * moving, lean * 0.12)
 
@@ -226,6 +230,13 @@ func _process(delta: float) -> void:
 		if i == 1:
 			up = up.lerp(Vector3(-0.1, 0, 2.55 + 0.28 * sin(_t * 8.0)), wave)
 			bend = lerpf(bend, 0.5, wave)
+		up = up.lerp(Vector3(-0.95 + 0.05 * sin(_t * 40.0), 0, s * -0.12), shiver)
+		bend = lerpf(bend, 1.5, shiver)
+		if i == 1:
+			up = up.lerp(Vector3(-1.75, 0, 0.55), shade)
+			bend = lerpf(bend, 2.05, shade)
+			up = up.lerp(Vector3(-1.45 + 0.05 * sin(_t * 5.0), 0, 0.05), point)
+			bend = lerpf(bend, 0.05, point)
 		_arm[i].rotation = up
 		_fore[i].rotation = Vector3(-bend, 0, 0)
 

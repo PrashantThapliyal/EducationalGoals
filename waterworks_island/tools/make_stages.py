@@ -240,6 +240,21 @@ def lift(teaches, target, solution, total=0, reveal=None, **more):
     return out
 
 
+def guess(teaches, grid, stone, ask, reveal):
+    """A channel that is dug already: how high will the water stand in one cistern?"""
+    lines = [[tuple(c) for c in l] for l in stone]
+    f = flows(lines, lines[0][0])
+    ends = sorted({l[-1] for l in lines if not any(l[-1] == m[i] for m in lines for i in range(len(m) - 1))})
+    basins = [{"at": list(e), "need": "%d/%d" % (f[e].numerator, f[e].denominator), **({"ask": True} if e == tuple(ask) else {"plain": True})} for e in ends]
+    return {"teaches": teaches, "guess": True, "grid": grid, "source": stone[0][0], "stone": stone, "basins": basins, "reveal": reveal}
+
+
+def compare(teaches, a, b):
+    """Two covered tubs: which is warmer?"""
+    x, y = [F(p[0], sum(p)) * 100 for p in (a, b)]
+    return {"teaches": teaches, "compare": [a, b], "reveal": ["r:%d:%d" % tuple(a), "=", "c:" + number(x), "::", "r:%d:%d" % tuple(b), "=", "c:" + number(y)]}
+
+
 OLD = {}
 if os.path.exists(OUT) and "--fresh" not in sys.argv:
     for s in json.load(open(OUT))["sites"]:
@@ -251,13 +266,13 @@ if os.path.exists(OUT) and "--fresh" not in sys.argv:
 BIG = (7, 5)
 SITES = [
     {"id": "spring", "name": "The Spring", "kind": "channel", "item": "trowel", "after": [], "runs": {
-        "story": [dig("The whole stream is 100%", ["1"], size=(5, 4), rocks=3), dig("Sharing 1 : 1 gives 50% each", ["1/2", "1/2"], size=(5, 4), rocks=2)],
+        "story": [dig("The whole stream is 100%", ["1"], size=(5, 4), rocks=3), guess("A guess first: how high is half?", [5, 4], [[[0, 2], [1, 2], [2, 2], [2, 1], [3, 1], [4, 1]], [[2, 2], [2, 3], [3, 3], [4, 3]]], [4, 1], ["f:1/2", "=", "c:50"]), dig("Sharing 1 : 1 gives 50% each", ["1/2", "1/2"], size=(5, 4), rocks=2)],
         "easy": [dig("Halves as percentages", ["1/2", "1/2"], "percent"), dig("50%, 25% and 25%", ["1/2", "1/4", "1/4"], "percent")],
         "normal": [dig("Halving again: 12.5%", ["3/4", "1/8", "1/8"], "percent"), dig("Sharing in the ratio 1 : 2", ["1/3", "2/3"], "homes")],
         "hard": [dig("Sharing in the ratio 3 : 2 : 1", ["1/2", "1/3", "1/6"], "homes", size=BIG), dig("Percentages that do not halve neatly", ["5/8", "1/4", "1/8"], "percent", size=BIG)],
         "extreme": [dig("Sharing in the ratio 5 : 4 : 3", ["5/12", "1/3", "1/4"], "homes", size=BIG, rocks=2), dig("Shares of 72 litres", ["7/12", "1/4", "1/6"], "amount", 72, size=BIG, rocks=2)]}},
     {"id": "terraces", "name": "The Terraces", "kind": "channel", "after": ["spring"], "runs": {
-        "story": [dig("Half of a half: 50%, 25%, 25%", ["1/2", "1/4", "1/4"]), dig("Streams that meet add up: 75% and 25%", ["3/4", "1/4"], reveal=["c:50", "+", "c:25", "=", "c:75"])],
+        "story": [guess("A guess first: half of a half is 25%", [6, 5], [[[0, 2], [1, 2], [2, 2], [2, 1], [2, 0], [3, 0], [4, 0], [5, 0]], [[2, 2], [2, 3], [3, 3], [4, 3], [4, 2], [5, 2]], [[4, 3], [4, 4], [5, 4]]], [5, 2], ["c:50", "=", "c:25", "+", "c:25"]), dig("Streams that meet add up: 75% and 25%", ["3/4", "1/4"], reveal=["c:50", "+", "c:25", "=", "c:75"])],
         "easy": [dig("Four equal shares of 25%", ["1/4", "1/4", "1/4", "1/4"], "percent"), dig("75% and 25%", ["1/4", "3/4"], "percent")],
         "normal": [dig("Sharing in the ratio 3 : 5", ["3/8", "5/8"], "homes"), dig("37.5% and 62.5%", ["5/8", "3/8"], "percent", size=BIG)],
         "hard": [dig("Shares of 48 litres", ["1/6", "1/3", "1/2"], "amount", 48, size=BIG), dig("Sharing in the ratio 1 : 5", ["1/6", "5/6"], "homes")],
@@ -269,11 +284,11 @@ SITES = [
         "hard": [dig("37.5%, 25% and 37.5%", ["3/8", "1/4", "3/8"], "percent", size=BIG), dig("Sharing in the ratio 7 : 1", ["7/8", "1/8"], "homes")],
         "extreme": [dig("Shares of 36 litres", ["1/9", "1/3", "5/9"], "amount", 36, size=BIG, rocks=2), dig("Sharing in the ratio 7 : 5", ["7/12", "5/12"], "homes", size=BIG, rocks=2)]}},
     {"id": "bath", "name": "The Warm Baths", "kind": "mix", "item": "ladle", "after": ["spring"], "runs": {
-        "story": [mix("A ratio compares two amounts", [1, 2], 3, [1, 2]), mix("The same ratio in a bigger tub", [1, 2], 9, [3, 6]), mix("A ratio as a percentage: 40% hot", [2, 3], 10, [4, 6], True, reveal=["r:2:3", "=", "r:4:6", "=", "c:40"])],
+        "story": [mix("A ratio compares two amounts", [1, 2], 3, [1, 2]), compare("More hot water is not always warmer", [4, 6], [3, 2]), mix("The same ratio in a bigger tub", [1, 2], 9, [3, 6]), mix("A ratio as a percentage: 40% hot", [2, 3], 10, [4, 6], True, reveal=["r:2:3", "=", "r:4:6", "=", "c:40"])],
         "easy": [mix("Scaling 1 : 3", [1, 3], 8, [2, 6]), mix("50% hot", [1, 1], 10, [5, 5], True)],
         "normal": [mix("30% hot", [3, 7], 10, [3, 7], True), mix("Finding a missing part of a ratio", [2, 3], 20, [6, 9], must_fill=False, start_hot=6)],
-        "hard": [mix("35% hot", [7, 13], 20, [7, 13], True), mix("Blending two mixtures to reach 5 : 3", [5, 3], 16, [3, 1], pours=[[3, 1], [1, 3]])],
-        "extreme": [mix("45% hot, with 9 hot already in", [9, 11], 24, [9, 11], True, must_fill=False, start_hot=9), mix("Blending 80% and 20% to reach 65%", [13, 7], 20, [3, 1], True, pours=[[4, 1], [1, 4]])]}},
+        "hard": [mix("35% hot", [7, 13], 20, [7, 13], True), compare("Comparing ratios with different totals", [6, 9], [5, 3]), mix("Blending two mixtures to reach 5 : 3", [5, 3], 16, [3, 1], pours=[[3, 1], [1, 3]])],
+        "extreme": [mix("45% hot, with 9 hot already in", [9, 11], 24, [9, 11], True, must_fill=False, start_hot=9), compare("Comparing two close ratios", [7, 8], [8, 10]), mix("Blending 80% and 20% to reach 65%", [13, 7], 20, [3, 1], True, pours=[[4, 1], [1, 4]])]}},
     {"id": "lift", "name": "The Boat Lift", "kind": "lift", "item": "gear", "after": ["spring"], "runs": {
         "story": [lift("Every turn adds the same height", 6, 3, rate=[2, 1]), lift("A rate that is not a whole number", 9, 6, rate=[3, 2]), lift("75% of the way up", 12, 4, 16, rate=[3, 1])],
         "easy": [lift("Doubling as a rate", 8, 4, rate=[2, 1]), lift("50% of the way up", 5, 4, 10, rate=[5, 4])],
@@ -281,11 +296,12 @@ SITES = [
         "hard": [lift("Choosing the rate that reaches 75%", 12, 1, 16, fixed_turns=8, gears=[[3, 4], [3, 2], [2, 1]]), lift("From 25% to 100%", 16, 8, 16, rate=[3, 2], start=4)],
         "extreme": [lift("A steep rate from a raised start", 15, 8, rate=[7, 4], marks=[[4, 8]], start=1), lift("Choosing the rate for the last 62.5%", 16, 2, 16, fixed_turns=8, gears=[[3, 2], [1, 1], [5, 4]], start=6)]}},
     {"id": "lighthouse", "name": "The Lighthouse", "kind": "channel", "after": ["orchard", "lift", "bath"], "runs": {
-        "story": [dig("Sharing in the ratio 1 : 3 is 25% and 75%", ["1/4", "3/4"], "homes")],
-        "easy": [dig("Sharing in the ratio 2 : 1 : 1", ["1/2", "1/4", "1/4"], "homes")],
-        "normal": [dig("Sharing in the ratio 5 : 3", ["5/8", "3/8"], "homes")],
-        "hard": [dig("Sharing in the ratio 4 : 3 : 1", ["1/2", "3/8", "1/8"], "homes", size=BIG)],
-        "extreme": [dig("Sharing in the ratio 4 : 3 : 2", ["4/9", "1/3", "2/9"], "homes", size=BIG, rocks=2)]}},
+        "story": [dig("Sharing in the ratio 1 : 3 is 25% and 75%", ["1/4", "3/4"], "homes"), mix("25% lamp oil is 1 : 3", [1, 3], 12, [3, 9], True, kind="mix", reveal=["c:25", "=", "r:3:9", "=", "r:1:3"]),
+                  lift("25% there already: the other 75%", 16, 6, 16, rate=[2, 1], start=4, kind="lift", reveal=["c:25", "+", "c:75", "=", "c:100"])],
+        "easy": [dig("Sharing in the ratio 2 : 1 : 1", ["1/2", "1/4", "1/4"], "homes"), mix("20% lamp oil", [1, 4], 10, [2, 8], True, kind="mix"), lift("75% of the way up the tower", 12, 6, 16, rate=[2, 1], kind="lift")],
+        "normal": [dig("Sharing in the ratio 5 : 3", ["5/8", "3/8"], "homes"), mix("40% lamp oil", [2, 3], 15, [6, 9], True, kind="mix"), lift("From 25% to 75%", 12, 6, 16, rate=[4, 3], start=4, kind="lift")],
+        "hard": [dig("Sharing in the ratio 4 : 3 : 1", ["1/2", "3/8", "1/8"], "homes", size=BIG), mix("45% lamp oil", [9, 11], 20, [9, 11], True, kind="mix"), lift("Choosing the rate from a raised start", 12, 0, 16, fixed_turns=8, gears=[[1, 1], [3, 2], [5, 4]], start=4, kind="lift")],
+        "extreme": [dig("Sharing in the ratio 4 : 3 : 2", ["4/9", "1/3", "2/9"], "homes", size=BIG, rocks=2), mix("Blending 75% and 50% to reach 62.5%", [5, 3], 16, [2, 4], True, pours=[[3, 1], [1, 1]], kind="mix"), lift("From 12.5% to 87.5%", 14, 8, 16, rate=[3, 2], start=2, kind="lift")]}},
     {"id": "garden", "name": "The Water Garden", "kind": "garden", "after": ["spring"], "grid": [8, 6], "source": [0, 2]},
 ]
 CARVINGS = [["r:1:1", "=", "c:50"], ["r:1:3", "=", "c:25"], ["c:10", "=", "f:1/10"], ["c:75", "=", "f:3/4"], ["r:1:4", "=", "c:20"], ["c:50", "+", "c:50", "=", "c:100"], ["h:2:3", "=", "c:40", ":", "c:60"], ["c:12.5", "=", "f:1/8"]]
@@ -308,5 +324,5 @@ with open(OUT, "w") as f:
 for s in SITES:
     for r, stages in s.get("runs", {}).items():
         for g in stages:
-            if "grid" in g:
+            if "solution" in g and "grid" in g:
                 print(s["id"], r, g["teaches"], "-", sum(len(l) - 1 for l in g["solution"]), "pieces")

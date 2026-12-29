@@ -7,12 +7,12 @@ signal site_entered(id: String)
 signal item_found(id: String)
 signal carving_found(index: int)
 
-const WALK := 2.4
-const RUN := 6.2
-const SPRINT := 8.6
+const WALK := 2.2
+const RUN := 4.5
+const SPRINT := 7.0
 const JUMP := 5.6
 const GRAVITY := 15.0
-const REACH := {"spring": 4.6, "terraces": 6.4, "orchard": 4.6, "bath": 8.0, "lift": 5.4, "lighthouse": 6.4, "garden": 7.6, "boat": 3.4}
+const REACH := 3.6                # how near the working spot of a place counts as being there
 const SIZE := {"spring": 2.9, "terraces": 4.2, "orchard": 1.6, "bath": 5.6, "lift": 2.9, "lighthouse": 3.7, "garden": 2.5}
 const BLOOM := 31.0
 
@@ -32,6 +32,24 @@ var zoom: float = 6.8
 var items: Dictionary = {}       # not yet collected: id -> Vector2
 var people: Dictionary = {}
 
+var beds: Dictionary = {}        # site id -> ChannelBed
+var mixes: Dictionary = {}       # site id -> MixSet
+var lifts: Dictionary = {}       # site id -> LiftSet
+var errand := Vector3.INF        # where a puzzle wants her to stand and work
+var errand_look := Vector3.INF
+var errand_pose: String = ""      # how she works there
+var carrier: Node3D              # something she rides on
+var carried := Vector3.ZERO
+var jump_held := false           # a longer press jumps higher
+var footfall := Footfall.new()
+var guide: Person                # a villager who points the way
+
+var _wanderers: Array[Dictionary] = []
+var _village: Array = []         # [node, repairs needed]
+var _glints: Dictionary = {}
+var _skid: float = 0.0
+var _idle: float = 0.0
+var _fov: float = 52.0
 var _y: float = 0.0
 var _vel := Vector2.ZERO
 var _vy: float = 0.0
@@ -76,7 +94,11 @@ func _ready() -> void:
 	for id: String in data["sites"]:
 		site_at[id] = Vector2(data["sites"][id][0], data["sites"][id][1])
 		bloom[id] = 1.0 if GameState.restored(id) else 0.0
-	_make_materials()
+	var lands := PackedVector4Array()
+	for k: String in ["spring", "terraces", "orchard", "bath", "lighthouse"]:
+		var l: Array = data["districts"][k]
+		lands.append(Vector4(l[0], l[1], l[2], 0))
+	_make_materials(lands)
 	_make_light()
 	var ground := MeshInstance3D.new()
 	ground.mesh = terrain.mesh()
@@ -86,13 +108,18 @@ func _ready() -> void:
 	_make_streams(data)
 	_make_places(data)
 	_make_decks()
+	_make_kits(data, lands)
 	_make_plants(data)
 	_make_life()
+	_make_village(data)
 	terrain.build_routes()
 	player = Person.make("player", _mats["solid"])
 	player.floor_fn = terrain.floor_at
 	player.stepped.connect(_on_step)
 	add_child(player)
+	add_child(footfall)
+	footfall.bloom_with(_mats["solid"])
+	add_child(Wonders.make(self, data["wonders"], _mats["solid"]))
 	place_player(Vector2(data["start"][0], data["start"][1]), PI)
 	camera.fov = 52
 	camera.far = 700.0
@@ -115,8 +142,10 @@ func _shader(path: String) -> ShaderMaterial:
 	return m
 
 
-func _make_materials() -> void:
+func _make_materials(lands: PackedVector4Array) -> void:
 	_mats = {"ground": _shader("ground"), "solid": _shader("solid"), "tree": _shader("plant"), "grass": _shader("plant"), "flower": _shader("plant"), "sea": _shader("ocean"), "sky": _shader("sky")}
+	for m: String in ["ground", "tree", "grass", "flower"]:
+		(_mats[m] as ShaderMaterial).set_shader_parameter("lands", lands)
 	(_mats["grass"] as ShaderMaterial).set_shader_parameter("grow", 0.45)
 	(_mats["grass"] as ShaderMaterial).set_shader_parameter("sway", 0.6)
 	(_mats["flower"] as ShaderMaterial).set_shader_parameter("grow", 1.0)
@@ -124,7 +153,7 @@ func _make_materials() -> void:
 
 
 func _make_light() -> void:
-	_sun.rotation = Vector3(-0.82, 0.75, 0)
+	_sun.rotation = Vector3(-0.66, 0.75, 0)
 	_sun.shadow_enabled = true
 	_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	_sun.directional_shadow_max_distance = 58.0
@@ -255,34 +284,43 @@ func _make_places(data: Dictionary) -> void:
 		var m: Node3D = Assets.scene(id, _mats["solid"])
 		m.scale = Vector3.ONE * 1.25
 		n.add_child(m)
-		n.add_child(_shaft())
+		var g: Node3D = Assets.scene("glint", _spark())
+		g.position.y = 1.0
+		n.add_child(g)
+		_glints[id] = g
 		_stand(n, items[id])
+		_prints(data["trails"][id], items[id])
 		_item_nodes[id] = n
 
 
-## A soft column of light over something worth walking to.
-func _shaft() -> MeshInstance3D:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in 14:
-		var a := Vector3(cos(TAU * i / 14.0), 0, sin(TAU * i / 14.0)) * 0.55
-		var b := Vector3(cos(TAU * (i + 1) / 14.0), 0, sin(TAU * (i + 1) / 14.0)) * 0.55
-		var up := Vector3(0, 6.5, 0)
-		var lo := Color(1.0, 0.92, 0.6, 0.5)
-		var hi := Color(1.0, 0.92, 0.6, 0.0)
-		for q: Array in [[a, lo], [b, lo], [b + up, hi], [a, lo], [b + up, hi], [a + up, hi]]:
-			st.set_color(q[1])
-			st.add_vertex(q[0])
-	var n := MeshInstance3D.new()
-	n.mesh = st.commit()
+func _spark() -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.albedo_color = Color("fff6cf")
+	return m
+
+
+## Someone came this way: old footprints leading off the path.
+func _prints(from: Array, to: Vector2) -> void:
+	var a := Vector2(from[0], from[1])
+	var way: Vector2 = (to - a).normalized()
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = 0.1
+	mesh.bottom_radius = 0.1
+	mesh.height = 0.01
+	mesh.radial_segments = 10
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	m.vertex_color_use_as_albedo = true
-	n.material_override = m
-	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	return n
+	m.albedo_color = Color(0.36, 0.22, 0.17, 0.42)
+	var list: Array[Transform3D] = []
+	for i in int(a.distance_to(to) / 0.62):
+		var p: Vector2 = a + way * i * 0.62 + way.orthogonal() * (0.13 if i % 2 else -0.13)
+		var up: Vector3 = terrain.normal(p.x, p.y)
+		var ahead: Vector3 = Vector3(way.x, 0, way.y).slide(up).normalized()
+		list.append(Transform3D(Basis(up.cross(ahead) * 0.8, up, ahead * 1.6), Vector3(p.x, terrain.ground(p.x, p.y) + 0.03, p.y)))
+	add_child(Flora.swarm(mesh, m, list, false))
 
 
 func _make_decks() -> void:
@@ -296,6 +334,57 @@ func _make_decks() -> void:
 	boat.rotation.y = PI
 	add_child(boat)
 	site_at["boat"] = Vector2(end.x, end.y - 1.6)
+
+
+## The beds, baths and lifts that puzzles are worked on.
+func _make_kits(data: Dictionary, lands: PackedVector4Array) -> void:
+	var solid: ShaderMaterial = _mats["solid"]
+	for id: String in data["beds"]:
+		var b: ChannelBed = ChannelBed.make(solid, lands)
+		var at: Array = data["beds"][id]
+		b.position = Vector3(at[0], at[2], at[1])
+		add_child(b)
+		beds[id] = b
+		_rest_bed(id)
+	mixes["bath"] = MixSet.make(solid, _marks["bath"])
+	mixes["bath"].position = (_marks["bath"] as Node3D).position
+	mixes["lighthouse"] = MixSet.make(solid)
+	mixes["lighthouse"].position = Vector3(data["fuel"][0], data["sites"]["lighthouse"][2], data["fuel"][1])
+	mixes["lighthouse"].visible = false
+	for id: String in ["lift", "lighthouse"]:
+		lifts[id] = LiftSet.make(solid, _marks["lift"] if id == "lift" else null)
+		lifts[id].position = (_marks[id] as Node3D).position
+	for id: String in mixes:
+		add_child(mixes[id])
+	for id: String in lifts:
+		add_child(lifts[id])
+		lifts[id].begin(false)
+
+
+## A bed at rest: as it was left when mended, or waiting to be dug.
+func _rest_bed(id: String) -> void:
+	var site: Dictionary = GameState.sites[id]
+	var net := FlowNetwork.new()
+	var settled: bool = GameState.restored(id)
+	if site["kind"] == "garden":
+		net.size = FlowNetwork.cell(site["grid"])
+		net.source = FlowNetwork.cell(site["source"])
+		net.compute()
+	else:
+		var digs: Array = GameState.stages(id).filter(func(l: Dictionary) -> bool: return l.has("grid") and not l.has("guess"))
+		net.load_level(digs[-1])
+		if settled:
+			for p: Array in digs[-1]["solution"]:
+				net.add_path(p)
+	show_bed(id, net)
+	if settled:
+		beds[id].settle()
+
+
+func show_bed(id: String, net: FlowNetwork) -> void:
+	var b: ChannelBed = beds[id]
+	b.show_net(net)
+	terrain.beds[id] = {"at": Vector2(b.position.x, b.position.z), "half": b.half(), "h": b.position.y + ChannelBed.HIGH}
 
 
 func _make_plants(data: Dictionary) -> void:
@@ -331,6 +420,83 @@ func _make_plants(data: Dictionary) -> void:
 	add_child(Flora.swarm(Assets.mesh("wildflower"), _mats["flower"], blooms, false))
 
 
+## People and things that come back to the village as places are mended.
+func _make_village(data: Dictionary) -> void:
+	for v: Array in data["village"]:
+		var n: Node3D = Assets.scene(v[0], _mats["solid"])
+		_stand(n, Vector2(v[1], v[2]), v[3])
+		n.position.y += float(v[5])
+		_village.append([n, int(v[4])])
+	for w: Dictionary in data["wanderers"]:
+		var p: Person = Person.make(w["who"], _mats["solid"])
+		p.scale = Vector3.ONE * float(w["size"])
+		p.floor_fn = terrain.floor_at
+		add_child(p)
+		var line: PackedVector2Array = []
+		for q: Array in w["way"]:
+			line.append(Vector2(q[0], q[1]))
+		_wanderers.append({"p": p, "way": line, "at": line[0], "next": 1 % line.size(), "wait": 0.0, "needs": int(w["needs"]), "pace": float(w["pace"])})
+	guide = _wanderers[0]["p"]
+	_refresh_village()
+
+
+func _refresh_village() -> void:
+	var n: int = 0
+	for id: String in people:
+		n += 1 if GameState.restored(id) else 0
+	for v: Array in _village:
+		var on: bool = n >= int(v[1])
+		if on and not v[0].visible and is_inside_tree() and _t > 1.0:
+			var full: Vector3 = v[0].scale
+			v[0].scale = full * 0.01
+			create_tween().tween_property(v[0], "scale", full, 0.9).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		v[0].visible = on
+	for w in _wanderers:
+		w["p"].visible = n >= w["needs"]
+
+
+func _walk_village(delta: float) -> void:
+	for w in _wanderers:
+		var p: Person = w["p"]
+		if not p.visible:
+			continue
+		var at: Vector2 = w["at"]
+		var near: float = at.distance_to(pos)
+		var goal: Vector2 = w["way"][w["next"]]
+		var pace: float = 0.0
+		w["wait"] = maxf(0.0, w["wait"] - delta)
+		p.look_at_point = Vector3(pos.x, _y + 1.4, pos.y) if near < 6.0 else Vector3.INF
+		if w["way"].size() == 1 or near < 2.2:
+			p.pose = "cheer" if near < 2.2 and w["needs"] > 0 else p.pose
+		elif w["wait"] <= 0.0:
+			p.pose = ""
+			pace = w["pace"]
+			var d: Vector2 = goal - at
+			if d.length() < 0.3:
+				w["next"] = (w["next"] + 1) % w["way"].size()
+				w["wait"] = randf_range(0.0, 2.5)
+			else:
+				at += d.normalized() * pace * delta
+				p.rotation.y = lerp_angle(p.rotation.y, atan2(d.x, d.y), 1.0 - exp(-delta * 7.0))
+		w["at"] = at
+		p.speed = lerpf(p.speed, pace, 1.0 - exp(-delta * 8.0))
+		p.position = Vector3(at.x, terrain.floor_at(at), at.y)
+	_point(guide, delta, 14.0)
+
+
+## Turns someone toward the next goal, arm out, while she is near enough to see it.
+func _point(p: Person, delta: float, reach: float) -> void:
+	var goal: String = GameState.next_goal()
+	var d: float = p.position.distance_to(player.position)
+	if goal == "" or d > reach or d < 1.2 or not (items.has(goal) or site_at.has(goal)):
+		if p.pose == "point":
+			p.pose = ""
+		return
+	var to: Vector2 = items[goal] if items.has(goal) else site_at[goal]
+	p.pose = "point"
+	p.rotation.y = lerp_angle(p.rotation.y, atan2(to.x - p.position.x, to.y - p.position.z), 1.0 - exp(-delta * 4.0))
+
+
 func _make_life() -> void:
 	for i in 7:
 		_birds.append(Assets.scene("seagull", _mats["solid"]))
@@ -343,6 +509,7 @@ func _make_life() -> void:
 # --- water and light ---------------------------------------------------------
 
 func refresh() -> void:
+	_refresh_village()
 	bloom["garden"] = 1.0 if GameState.all_restored() else bloom["spring"]
 	var wells := PackedVector3Array()
 	for id: String in _marks:
@@ -385,7 +552,10 @@ func restore(id: String) -> void:
 	focus(id, 1.25)
 	var out: Array[Dictionary] = _streams.filter(func(s: Dictionary) -> bool: return s["from"] == id)
 	var tw := create_tween()
+	Sfx.fanfare()
+	(_mats["ground"] as ShaderMaterial).set_shader_parameter("pulse", 1.0)
 	tw.tween_method(func(k: float) -> void:
+		(_mats["ground"] as ShaderMaterial).set_shader_parameter("pulse", sin(k * PI))
 		bloom[id] = k
 		refresh(), 0.0, 1.0, 5.0 if out.is_empty() else 6.5).set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_SINE)
 	await get_tree().create_timer(2.0).timeout
@@ -445,7 +615,7 @@ func _camera(delta: float) -> void:
 		from = _shot["from"]
 		ease_ = 2.2
 	else:
-		at = Vector3(pos.x, _y + 1.35, pos.y)
+		at = Vector3(pos.x, _y + 1.35, pos.y) + Vector3(_vel.x, 0, _vel.y) * 0.22  # look where she is going
 		var dir := Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch))
 		var reach: float = zoom
 		for i in range(1, 25):  # come closer rather than look through a hill or a house
@@ -460,6 +630,8 @@ func _camera(delta: float) -> void:
 	_cam_at = _cam_at.lerp(at, k)
 	camera.position = camera.position.lerp(from, 1.0 - exp(-delta * (ease_ if _shot.is_empty() else ease_ * 0.8)))
 	camera.position.y = maxf(camera.position.y, maxf(terrain.ground(camera.position.x, camera.position.z) + 0.5, 0.6))
+	_fov = lerpf(_fov, 52.0 + (6.0 if _shot.is_empty() and _vel.length() > RUN + 0.6 else 0.0), 1.0 - exp(-delta * 4.0))
+	camera.fov = _fov
 	if camera.position.distance_to(_cam_at) > 0.1:
 		camera.look_at(_cam_at)
 
@@ -577,6 +749,7 @@ func _process(delta: float) -> void:
 	_t += delta
 	_move(delta)
 	_look_around(delta)
+	_walk_village(delta)
 	_animate_life()
 	_camera(delta)
 	_ping_t = maxf(0.0, _ping_t - delta * 1.4)
@@ -606,7 +779,18 @@ func _wish() -> Vector2:
 
 
 func _move(delta: float) -> void:
+	if carrier:
+		player.global_position = carrier.global_position + carried
+		player.rotation.y = lerp_angle(player.rotation.y, 0.0, 1.0 - exp(-delta * 6.0))
+		player.speed = 0.0
+		pos = Vector2(player.position.x, player.position.z)
+		_y = player.position.y
+		return
 	var want := Vector2.ZERO
+	var working: bool = not active and errand.is_finite()
+	if working:
+		var to: Vector2 = Vector2(errand.x, errand.z) - pos
+		want = to.normalized() * minf(4.2, to.length() * 5.0) if to.length() > 0.08 else Vector2.ZERO
 	if active:
 		var i: Vector2 = _wish()
 		if i != Vector2.ZERO:
@@ -618,13 +802,24 @@ func _move(delta: float) -> void:
 			var total: float = left
 			for k in range(1, _route.size()):
 				total += _route[k - 1].distance_to(_route[k])
-			var pace: float = clampf(1.4 + total * 1.5, WALK, RUN)
+			var pace: float = clampf(1.4 + total * 1.5, WALK, RUN + clampf((total - 16.0) * 0.15, 0.0, 1.8))
 			if left < maxf(0.25, pace * delta * 1.5) or (left < 0.7 and _route.size() > 1):
 				_route.remove_at(0)
 				_stuck = 0.0
 			if not _route.is_empty():
 				want = (_route[0] - pos).normalized() * pace
-	_vel = _vel.move_toward(want, delta * (30.0 if _grounded else 9.0))
+	var fast: float = _vel.length()
+	var turning: bool = want != Vector2.ZERO and want.dot(_vel) < -0.3 * fast * want.length()
+	var grip: float = 15.0  # gathers speed, stops short, and skids out of a sprint
+	if want == Vector2.ZERO or turning:
+		grip = 13.0 if fast > RUN + 0.8 or _skid > 0.1 else 26.0
+		if fast > RUN + 1.2 and _skid == 0.0 and _grounded:
+			_skid = 1.0
+			Sfx.dig()
+			footfall.burst(player.position)
+	_skid = move_toward(_skid, 0.0, delta * 2.2)
+	player.brake = lerpf(player.brake, _skid if fast > 1.0 else 0.0, 1.0 - exp(-delta * 12.0))
+	_vel = _vel.move_toward(want, delta * (grip if _grounded else 9.0))
 	_coyote = 0.1 if _grounded else maxf(0.0, _coyote - delta)
 	_jump_wish = maxf(0.0, _jump_wish - delta)
 	if active and _jump_wish > 0.0 and _coyote > 0.0:
@@ -638,8 +833,8 @@ func _move(delta: float) -> void:
 		for part: Vector2 in [_vel, Vector2(_vel.x, 0), Vector2(0, _vel.y)]:
 			if part.length() < 0.05:
 				continue
-			var next: Vector2 = terrain.push_out(pos + part * delta, 0.32)
-			if _can_step(next):
+			var next: Vector2 = pos + part * delta if working else terrain.push_out(pos + part * delta, 0.32)
+			if working or _can_step(next):
 				pos = next
 				break
 	var floor_y: float = terrain.floor_at(pos, _y + 0.3)
@@ -652,12 +847,19 @@ func _move(delta: float) -> void:
 			if terrain.on_deck(pos) or (terrain.ground(pos.x, pos.y) > 0.1 and terrain.steepness(pos.x, pos.y) < 1.0):
 				_safe = pos
 	else:
-		_vy -= GRAVITY * delta
+		var pull: float = 1.0
+		if absf(_vy) < 1.3:
+			pull = 0.6  # light at the top
+		elif _vy > 0.0 and not jump_held:
+			pull = 2.3
+		_vy -= GRAVITY * pull * delta
 		_y += _vy * delta
 		if _y <= floor_y and _vy <= 0.0:
 			_y = floor_y
 			_grounded = true
 			Sfx.dig()
+			if _vy < -4.0 and surface() != "wood":
+				footfall.burst(player.position)
 	if not terrain.on_deck(pos) and terrain.ground(pos.x, pos.y) < Terrain.DEEPEST and _y < -0.3:
 		Sfx.drop(0.4)  # fell in: back to the last dry spot
 		pos = _safe
@@ -671,7 +873,11 @@ func _move(delta: float) -> void:
 		if _stuck > 0.6:
 			_route.clear()
 	var old: float = _heading
-	if want.length() > 0.1:
+	if working and want.length() < 1.0:
+		_heading = lerp_angle(_heading, atan2(errand_look.x - pos.x, errand_look.z - pos.y), 1.0 - exp(-delta * 8.0))
+		player.pose = errand_pose
+	elif want.length() > 0.1:
+		player.pose = ""
 		_heading = lerp_angle(_heading, atan2(want.x, want.y), 1.0 - exp(-delta * 11.0))
 	player.lean = lerpf(player.lean, clampf(angle_difference(old, _heading) / maxf(delta, 0.001) * 0.06 * minf(1.0, moved / RUN), -0.35, 0.35), 1.0 - exp(-delta * 8.0))
 	player.position = Vector3(pos.x, _y, pos.y)
@@ -712,19 +918,37 @@ func place_player(at: Vector2, heading: float) -> void:
 	player.rotation.y = heading
 
 
+## What she is standing on.
+func surface() -> String:
+	var h: float = terrain.ground(pos.x, pos.y)
+	for d in terrain.decks:
+		if pos.distance_to(Geometry2D.get_closest_point_to_segment(pos, d["from"], d["to"])) < d["w"] and _y > h + 0.05:
+			return "wood"
+	if h < 0.08:
+		return "water"
+	for id: String in ["bath", "garden", "lighthouse", "lift"]:
+		if pos.distance_to(site_at[id]) < {"bath": 6.2, "garden": 5.0, "lighthouse": 4.2, "lift": 2.7}[id]:
+			return "stone"
+	if h < 2.0:
+		return "sand"
+	for id: String in bloom:
+		if site_at.has(id) and pos.distance_to(site_at[id]) < bloom[id] * BLOOM - 5.0:
+			return "grass"
+	return "earth"
+
+
 func _on_step() -> void:
-	if terrain.ground(pos.x, pos.y) < 0.05 and not terrain.on_deck(pos):
-		Sfx.drop(randf_range(0.7, 0.9))
-	else:
-		Sfx.step()
+	var on: String = surface()
+	Sfx.step(on)
+	footfall.step(player.position, _heading, on, player.speed)
 
 
 func _look_around(delta: float) -> void:
 	near_site = ""
 	var best: float = INF
-	for id: String in REACH:
-		var d: float = pos.distance_to(site_at[id])
-		if d < REACH[id] and d < best:
+	for id: String in site_at:
+		var d: float = pos.distance_to(site_at[id] + (Landmark.STAND.get(id, Vector2.ZERO) as Vector2))
+		if d < REACH and d < best:
 			best = d
 			near_site = id
 	if active and _route_site != "" and _route.is_empty():
@@ -734,8 +958,12 @@ func _look_around(delta: float) -> void:
 			_enter(id)
 	for id: String in items.keys():
 		var n: Node3D = _item_nodes[id]
-		n.get_child(0).position.y = 0.75 + sin(_t * 2.2) * 0.1
-		n.get_child(0).rotation.y = _t * 1.4
+		n.get_child(0).position.y = 0.12
+		n.get_child(0).rotation.z = 0.5
+		var g: Node3D = _glints[id]  # a glint now and then, to be noticed from afar
+		var k: float = maxf(0.0, 1.0 - absf(fmod(_t, 2.4) - 0.5) * 2.4)
+		g.scale = Vector3.ONE * maxf(0.001, k * (0.5 + 0.06 * pos.distance_to(items[id])))
+		g.global_rotation = Vector3(camera.global_rotation.x, camera.global_rotation.y, _t * 0.8)
 		if active and pos.distance_to(items[id]) < 1.3:
 			items.erase(id)
 			n.queue_free()
@@ -752,11 +980,22 @@ func _look_around(delta: float) -> void:
 		var d: float = p.position.distance_to(player.position)
 		p.mood = bloom[id]
 		p.look_at_point = eye if d < 9.0 else Vector3.INF
-		if d < 7.0:
+		if d < 7.0 and p.pose != "point":
 			p.rotation.y = lerp_angle(p.rotation.y, atan2(eye.x - p.position.x, eye.z - p.position.z), 1.0 - exp(-delta * 3.0))
-		if p.pose != "cheer":
+		if d < 6.0 and bloom[id] >= 1.0 and active:
+			_point(p, delta, 6.0)
+		elif active and p.pose != "cheer":
 			p.pose = "wave" if d < 14.0 and d > 7.0 and bloom[id] >= 1.0 else ""
 	player.look_at_point = Vector3.INF
+	_idle = _idle + delta if active and player.speed < 0.2 else 0.0
+	if active:
+		var goal: String = GameState.next_goal()
+		var gaze: bool = _idle > 5.0 and fmod(_idle, 12.0) > 5.0 and goal != "" and near_site == ""
+		player.pose = "shade" if gaze else ""
+		if gaze:  # left alone, she looks out toward what needs her
+			var to: Vector3 = above(goal, 2.0)
+			_heading = lerp_angle(_heading, atan2(to.x - pos.x, to.z - pos.y), 1.0 - exp(-delta * 2.0))
+			player.look_at_point = to
 	if near_site != "" and people.has(near_site) and player.speed < 0.5:
 		player.look_at_point = (people[near_site] as Person).position + Vector3(0, 1.45, 0)
 

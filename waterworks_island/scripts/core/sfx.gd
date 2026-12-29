@@ -8,6 +8,7 @@ var muted := false
 var _pluck: AudioStreamWAV
 var _drop: AudioStreamWAV
 var _dig: AudioStreamWAV
+var _knock: AudioStreamWAV
 var _stream_player: AudioStreamPlayer
 var _pool: Array[AudioStreamPlayer] = []
 var _next: int = 0
@@ -24,6 +25,7 @@ func _ready() -> void:
 	_dig = _make(0.14, func(t: float, _i: int) -> float:
 		low[0] = lerpf(low[0], noise.randf_range(-1, 1), 0.22)
 		return low[0] * exp(-t * 28.0) * 1.8)
+	_knock = _make(0.1, func(t: float, _i: int) -> float: return (sin(TAU * 190.0 * t) + 0.4 * sin(TAU * 410.0 * t)) * exp(-t * 48.0))
 	for i in 10:
 		var p := AudioStreamPlayer.new()
 		add_child(p)
@@ -91,8 +93,15 @@ func dig() -> void:
 	_play(_dig, randf_range(0.85, 1.15), -5.0)
 
 
-func step() -> void:
-	_play(_dig, randf_range(1.3, 1.6), -17.0)
+## Each surface sounds different underfoot.
+func step(surface: String = "earth") -> void:
+	match surface:
+		"wood": _play(_knock, randf_range(0.9, 1.1), -12.0)
+		"stone": _play(_knock, randf_range(1.9, 2.2), -17.0)
+		"sand": _play(_dig, randf_range(0.7, 0.85), -18.0)
+		"grass": _play(_dig, randf_range(1.8, 2.2), -20.0)
+		"water": _play(_drop, randf_range(0.7, 0.9), -11.0)
+		_: _play(_dig, randf_range(1.3, 1.6), -17.0)
 
 
 func nope() -> void:

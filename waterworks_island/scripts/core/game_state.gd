@@ -4,7 +4,7 @@ extends Node
 
 signal changed
 
-const SAVE_PATH := "user://waterworks_save_2.json"
+const SAVE_PATH := "user://waterworks_save_3.json"
 const LEVELS: Array[String] = ["easy", "normal", "hard", "extreme"]
 
 var run: String = "story"        # story, easy, normal, hard or extreme
@@ -137,6 +137,17 @@ func find_carving(i: int) -> void:
 ## The magnifying lens (numbers on channels) arrives once shares have been felt.
 func has_lens() -> bool:
 	return run != "story" or done("terraces") >= 1
+
+
+## The next thing to see to: an item to find or a place to mend, "" when nothing is left.
+func next_goal() -> String:
+	for id: String in sites:
+		if stages(id).is_empty() or restored(id):
+			continue
+		match locked_by(id):
+			"": return id
+			"item": return sites[id]["item"]
+	return ""
 
 
 func all_restored() -> bool:
